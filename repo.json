@@ -3,18 +3,18 @@
     "Name": "DMU Scale · 絕妖星縮放",
     "InternalName": "DMUScale",
     "Author": "ChrisLeon",
-    "AssemblyVersion": "1.5.0.0",
+    "AssemblyVersion": "1.6.0.0",
     "DalamudApiLevel": 15,
     "ApplicableVersion": "any",
     "Punchline": "絕妖星模型縮放",
     "Description": "設定指令 /dmuscale",
     "RepoUrl": "https://github.com/XDAJBCK/ChrisLeon",
-    "DownloadLinkInstall": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/DMUScale-1.5.0.0.zip",
-    "DownloadLinkUpdate": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/DMUScale-1.5.0.0.zip",
-    "DownloadLinkTesting": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/DMUScale-1.5.0.0.zip",
+    "DownloadLinkInstall": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/DMUScale-1.6.0.0.zip",
+    "DownloadLinkUpdate": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/DMUScale-1.6.0.0.zip",
+    "DownloadLinkTesting": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/DMUScale-1.6.0.0.zip",
     "IsHide": false,
     "IsTestingExclusive": false,
     "DownloadCount": 0,
-    "LastUpdate": 1797189256
+    "LastUpdate": 1797189651
   }
 ]
