@@ -3,23 +3,23 @@
     "Name": "DMU Scale · 絕妖星縮放",
     "InternalName": "DMUScale",
     "Author": "ChrisLeon",
-    "AssemblyVersion": "1.0.0.0",
+    "AssemblyVersion": "1.1.0.0",
     "DalamudApiLevel": 15,
     "ApplicableVersion": "any",
-    "Punchline": "只在絕妖星亂舞縮小指定模型。",
-    "Description": "輸入 /dmuscale 開啟設定。只調整本機顯示，不需要 ACT。",
+    "Punchline": "絕妖星亂舞縮放 · 支援 AnoMech 練習測試",
+    "Description": "輸入 /dmuscale 開啟設定，/dmuscale test 試用 10 秒。只調整本機顯示，不需要 ACT。",
     "RepoUrl": "https://github.com/XDAJBCK/ChrisLeon",
     "Tags": [
       "DMU",
       "Scale",
       "Ultimate"
     ],
-    "DownloadLinkInstall": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/DMUScale-1.0.0.0.zip",
-    "DownloadLinkUpdate": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/DMUScale-1.0.0.0.zip",
-    "DownloadLinkTesting": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/DMUScale-1.0.0.0.zip",
+    "DownloadLinkInstall": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/DMUScale-1.1.0.0.zip",
+    "DownloadLinkUpdate": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/DMUScale-1.1.0.0.zip",
+    "DownloadLinkTesting": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/DMUScale-1.1.0.0.zip",
     "IsHide": false,
     "IsTestingExclusive": false,
     "DownloadCount": 0,
-    "LastUpdate": 1797148215
+    "LastUpdate": 1797149461
   }
 ]
