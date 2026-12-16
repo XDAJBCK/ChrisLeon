@@ -2,7 +2,7 @@
   "Name": "Portrait Studio",
   "InternalName": "PortraitStudio",
   "Author": "ChrisLeon",
-  "AssemblyVersion": "1.3.0.0",
+  "AssemblyVersion": "1.4.0.0",
   "DalamudApiLevel": 15,
   "ApplicableVersion": "any",
   "Punchline": "收藏及編輯肖像。",
