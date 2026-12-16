@@ -16,5 +16,23 @@
     "IsTestingExclusive": false,
     "DownloadCount": 0,
     "LastUpdate": 1797189651
+  },
+  {
+    "Name": "Portrait Studio",
+    "InternalName": "PortraitStudio",
+    "Author": "ChrisLeon",
+    "AssemblyVersion": "1.0.0.0",
+    "DalamudApiLevel": 15,
+    "ApplicableVersion": "any",
+    "Punchline": "收藏及編輯肖像。",
+    "Description": "收藏及編輯肖像。指令 /portraitstudio",
+    "RepoUrl": "https://github.com/XDAJBCK/ChrisLeon",
+    "Tags": [
+      "portrait"
+    ],
+    "DownloadLinkInstall": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/PortraitStudio-1.0.0.0.zip",
+    "DownloadLinkUpdate": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/PortraitStudio-1.0.0.0.zip",
+    "DownloadLinkTesting": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/PortraitStudio-1.0.0.0.zip",
+    "LastUpdate": 1797410545
   }
 ]
