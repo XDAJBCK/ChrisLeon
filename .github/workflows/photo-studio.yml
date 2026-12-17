@@ -4,7 +4,7 @@ on:
   push:
     paths:
       - 'XIVPhotoStudio/**'
-      - '.github/workflows/photo-studio.yml'
+      - '!XIVPhotoStudio/releases/**'
 permissions:
   contents: write
 jobs:
@@ -52,13 +52,16 @@ jobs:
         shell: pwsh
         run: |
           $name = 'XIVPhotoStudio-1.1.0.0.zip'
-          $url = "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/$name"
+          $url = "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/XIVPhotoStudio/releases/$name"
           $entry = [ordered]@{Name='XIV Photo Studio';InternalName='XIVPhotoStudio';Author='ChrisLeon';AssemblyVersion='1.1.0.0';DalamudApiLevel=15;ApplicableVersion='any';Punchline='4K / 8K / Restore';Description='4K/8K window presets; experimental shader compatibility. /photostudio';RepoUrl='https://github.com/XDAJBCK/ChrisLeon';DownloadLinkInstall=$url;DownloadLinkUpdate=$url;DownloadLinkTesting=$url;LastUpdate=[DateTimeOffset]::UtcNow.ToUnixTimeSeconds()}
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git pull --ff-only origin main
           $entries = @(Get-Content repo.json -Raw | ConvertFrom-Json | Where-Object { $_.InternalName -ne 'XIVPhotoStudio' })
           ConvertTo-Json -InputObject ($entries + @($entry)) -Depth 20 | Set-Content repo.json -Encoding utf8
-          git add -- $name XIVPhotoStudio-1.1.0.0-source.zip repo.json
+          New-Item -ItemType Directory -Force XIVPhotoStudio/releases | Out-Null
+          Move-Item -Force $name XIVPhotoStudio/releases/
+          Move-Item -Force XIVPhotoStudio-1.1.0.0-source.zip XIVPhotoStudio/releases/
+          git add -- XIVPhotoStudio/releases/$name XIVPhotoStudio/releases/XIVPhotoStudio-1.1.0.0-source.zip repo.json
           git commit -m 'Publish XIV Photo Studio 1.1.0.0'
           git push origin HEAD:main
