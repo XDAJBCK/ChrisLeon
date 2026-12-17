@@ -1,1 +1,17 @@
-{"Author":"Rika","Name":"XIV Photo Studio","InternalName":"XIVPhotoStudio","AssemblyVersion":"0.1.0.0","Description":"4K and 8K window presets with manual restore.","Punchline":"4K / 8K / Restore","DalamudApiLevel":15,"ApplicableVersion":"any"}
+{
+  "Author": "ChrisLeon",
+  "Name": "XIV Photo Studio",
+  "InternalName": "XIVPhotoStudio",
+  "AssemblyVersion": "1.1.0.0",
+  "Description": "4K/8K window presets; experimental shader compatibility.",
+  "Punchline": "4K / 8K / Restore",
+  "ApplicableVersion": "any",
+  "DalamudApiLevel": 15,
+  "Tags": [
+    "gpose",
+    "screenshot",
+    "4k",
+    "8k",
+    "photo"
+  ]
+}

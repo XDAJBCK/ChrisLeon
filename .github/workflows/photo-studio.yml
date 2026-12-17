@@ -33,23 +33,32 @@ jobs:
           New-Item -ItemType Directory -Path package
           Copy-Item $dll.FullName package/
           Copy-Item XIVPhotoStudio/XIVPhotoStudio.json package/
-          Compress-Archive package/* XIVPhotoStudio-0.1.0.0.zip
+          Compress-Archive package/* XIVPhotoStudio-1.1.0.0.zip
       - uses: actions/upload-artifact@v4
         with:
-          name: XIVPhotoStudio-0.1.0.0
-          path: XIVPhotoStudio-0.1.0.0.zip
+          name: XIVPhotoStudio-1.1.0.0
+          path: XIVPhotoStudio-1.1.0.0.zip
+      - name: Archive source
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force source-package | Out-Null
+          New-Item -ItemType Directory -Force source-package/XIVPhotoStudio | Out-Null
+          Copy-Item XIVPhotoStudio/*.cs, XIVPhotoStudio/*.csproj, XIVPhotoStudio/*.json source-package/XIVPhotoStudio/
+          New-Item -ItemType Directory -Force source-package/.github/workflows | Out-Null
+          Copy-Item .github/workflows/photo-studio.yml source-package/.github/workflows/
+          Compress-Archive -Path source-package/* -DestinationPath XIVPhotoStudio-1.1.0.0-source.zip
       - name: Publish to repository
         if: github.ref == 'refs/heads/main'
         shell: pwsh
         run: |
-          $name = 'XIVPhotoStudio-0.1.0.0.zip'
+          $name = 'XIVPhotoStudio-1.1.0.0.zip'
           $url = "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/$name"
-          $entry = [ordered]@{Name='XIV Photo Studio';InternalName='XIVPhotoStudio';Author='ChrisLeon';AssemblyVersion='0.1.0.0';DalamudApiLevel=15;ApplicableVersion='any';Punchline='4K / 8K / Restore';Description='Experimental window resize. /photostudio';RepoUrl='https://github.com/XDAJBCK/ChrisLeon';DownloadLinkInstall=$url;DownloadLinkUpdate=$url;DownloadLinkTesting=$url;LastUpdate=[DateTimeOffset]::UtcNow.ToUnixTimeSeconds()}
+          $entry = [ordered]@{Name='XIV Photo Studio';InternalName='XIVPhotoStudio';Author='ChrisLeon';AssemblyVersion='1.1.0.0';DalamudApiLevel=15;ApplicableVersion='any';Punchline='4K / 8K / Restore';Description='4K/8K window presets; experimental shader compatibility. /photostudio';RepoUrl='https://github.com/XDAJBCK/ChrisLeon';DownloadLinkInstall=$url;DownloadLinkUpdate=$url;DownloadLinkTesting=$url;LastUpdate=[DateTimeOffset]::UtcNow.ToUnixTimeSeconds()}
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git pull --ff-only origin main
           $entries = @(Get-Content repo.json -Raw | ConvertFrom-Json | Where-Object { $_.InternalName -ne 'XIVPhotoStudio' })
           ConvertTo-Json -InputObject ($entries + @($entry)) -Depth 20 | Set-Content repo.json -Encoding utf8
-          git add -- $name repo.json
-          git commit -m 'Publish XIV Photo Studio 0.1.0.0'
+          git add -- $name XIVPhotoStudio-1.1.0.0-source.zip repo.json
+          git commit -m 'Publish XIV Photo Studio 1.1.0.0'
           git push origin HEAD:main
