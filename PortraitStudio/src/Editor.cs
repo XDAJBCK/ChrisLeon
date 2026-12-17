@@ -22,12 +22,28 @@ public sealed partial class Plugin
         defaults["time"]=v->GetAnimationTime();
     }
 
-    private unsafe void EditPage()
+    private float editorHeight;
+    private void EditPage()
     {
-        if (!Editor(out var s,out var a) || start == null) { EditorHint(); return; }
+        if(start==null)editorHeight=0;
+        float top=ImGui.GetCursorPosY();
+        if(DrawEditorControls())editorHeight=ImGui.GetCursorPosY()-top;
+        else if(editorHeight>0){
+            // Keep the scroll range intact across a transient native pose reload.
+            var gap=top+editorHeight-ImGui.GetCursorPosY()-ImGui.GetStyle().ItemSpacing.Y;
+            if(gap>0)ImGui.Dummy(new Vector2(1,gap));
+        }
+    }
+    private unsafe bool DrawEditorControls()
+    {
+        if (!Editor(out var s,out var a) || start == null) {
+            if(start==null)EditorHint();
+            else ImGui.TextDisabled(T("等待動作載入…","Loading pose…","読み込み中…"));
+            return false;
+        }
         var v = s->CharaView;
         var c = v->GetCharacter();
-        if (c == null) { EditorHint(); return; }
+        if (c == null) { EditorHint(); return false; }
         if (ImGui.Button(T("重設整個肖像","Reset portrait","全体をリセット")))
         { Apply(start, ImportFlags.All); if (status == AppliedText) s->SetHasChanged(originalDirty); }
         ImGui.SameLine();
@@ -73,9 +89,17 @@ public sealed partial class Plugin
         }
         ImGui.SameLine();
         if (ImGui.Checkbox(T("輔助線","Guides","補助線"), ref config.Grid)) Save();
-        DrawTimeline(v);
+        // A missing timeline or unknown duration must not shift the camera controls.
+        var height=4*ImGui.GetFrameHeight()+3*ImGui.GetStyle().ItemSpacing.Y+4;
+        bool visible=ImGui.BeginChild("##timelinePanel",new Vector2(0,height),false,
+            ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse);
+        try { if(visible)DrawTimeline(v); }
+        finally { ImGui.EndChild(); }
+        if(!Editor(out var current,out _) || current!=s || current->CharaView!=v)return false;
+        c=v->GetCharacter();
+        if(c==null)return false;
         ImGui.Separator();
-        if (!ImGui.BeginTable("fields",2)) return;
+        if (!ImGui.BeginTable("fields",2)) return false;
         try
         {
             ImGui.TableSetupColumn("label", ImGuiTableColumnFlags.WidthFixed, 150);
@@ -95,6 +119,7 @@ public sealed partial class Plugin
             Row("ey",T("眼神 Y","Eyes Y","視線 Y"),e.Y,-MathF.PI,MathF.PI,n=>v->SetEyeDirection(e.X,n));
         }
         finally { ImGui.EndTable(); }
+        return true;
     }
 
     private string AppliedText => T("已套用，可在遊戲內預覽及儲存。", "Applied. Preview and save in game.", "適用しました。ゲーム内で確認して保存できます。");
@@ -139,7 +164,7 @@ public sealed partial class Plugin
         var character=v->GetCharacter();
         if (character==null) return;
         var timeline=character->Timeline.TimelineSequencer.GetSchedulerTimeline(0);
-        var time=v->GetAnimationTime();
+        var time=timeline==null ? float.NaN : v->GetAnimationTime();
         var pose=character->Timeline.BannerTimelineRowId;
         var max=scrub.Duration(pose,LastFrame(v));
         if (timeline==null || !float.IsFinite(time) || time<0)
@@ -196,10 +221,11 @@ public sealed partial class Plugin
                 commit=true;preview=false;changed=true;
             }
             ImGui.EndDisabled();
-            ImGui.TextDisabled(T("輸入幀數後按 Enter","Enter a frame and press Enter","フレームを入力して Enter"));
+            ImGui.TextDisabled(max<=0 ? T("總幀數未知，可逐幀移動","Duration unknown. Step by frame.","長さ不明・コマ送り可")
+                : scrub.Active ? T("放開滑鼠定位至所選幀","Release to seek","離すと指定位置に移動")
+                : T("輸入幀數後按 Enter","Enter a frame and press Enter","フレームを入力して Enter"));
             ImGui.SameLine();
             if (ImGui.SmallButton(T("重設","Reset","戻す")) && defaults.TryGetValue("time", out var defaultTime)) { next=defaultTime; changed=true; }
-            if (max<=0) ImGui.TextWrapped(T("總幀數未讀取，最多可向前一幀。","Duration unknown. Forward step limited to one frame.","長さ不明のため1フレームずつ進めます。"));
         }
         finally { ImGui.PopStyleVar(); ImGui.PopID(); }
         if (!changed || !float.IsFinite(next)) return;
@@ -208,12 +234,19 @@ public sealed partial class Plugin
             (gesture!="time" || !ImGui.IsMouseDown(ImGuiMouseButton.Left))))
             Remember(PortraitPreset.FromState(),state->HasDataChanged);
         gesture="time";
-        var delta=FrameScrub.ForwardDelta(timeline->TimelineController.CurrentTimestamp,next);
-        if(preview && delta>0)
-            timeline->UpdateBanner(delta,0);
-        else if(commit || next!=time || preview)
-            v->SetPoseTimed(pose,next);
-        v->ToggleAnimationPlayback(true);
+        var position=timeline->TimelineController.CurrentTimestamp;
+        switch(FrameScrub.Plan(preview,position,next)){
+            case FrameScrub.Seek.Advance:
+                timeline->UpdateBanner(FrameScrub.ForwardDelta(position,next),0);
+                break;
+            case FrameScrub.Seek.Absolute:
+                if(commit || next!=time)v->SetPoseTimed(pose,next);
+                break;
+            case FrameScrub.Seek.Hold:
+                if(!firstChange && paused)return;
+                break;
+        }
+        if(!paused || !preview)v->ToggleAnimationPlayback(true);
         addon->PlayAnimationCheckbox->AtkComponentButton.IsChecked=false;
         state->SetHasChanged(true);
     }
