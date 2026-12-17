@@ -33,7 +33,7 @@ jobs:
             $target = Join-Path $inputDll.Directory.FullName $_.Name
             if (!(Test-Path $target)) { Copy-Item $_.FullName $target }
           }
-          & tools/ilspycmd.exe -p -o $out -r $inputDll.Directory.FullName $inputDll.FullName
+          & (Join-Path $PWD 'tools/ilspycmd.exe') -p -o $out -r $inputDll.Directory.FullName $inputDll.FullName
           if ($LASTEXITCODE -ne 0) { throw 'Decompilation failed' }
           foreach ($name in @('LICENSE','NOTICE','PortraitStudio.json','PortraitStudio.deps.json')) {
             $file = Get-ChildItem original -Recurse -File -Filter $name | Select-Object -First 1
