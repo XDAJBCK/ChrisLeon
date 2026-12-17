@@ -1,0 +1,40 @@
+name: Build XIV Photo Studio
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'XIVPhotoStudio/**'
+      - '.github/workflows/photo-studio.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Download Dalamud
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://goatcorp.github.io/dalamud-distrib/latest.zip -OutFile dalamud.zip
+          Expand-Archive dalamud.zip -DestinationPath dalamud
+          $dll = Get-ChildItem dalamud -Recurse -Filter Dalamud.dll | Select-Object -First 1
+          if (!$dll) { throw 'Dalamud.dll not found' }
+          "DALAMUD_HOME=$($dll.Directory.FullName)" >> $env:GITHUB_ENV
+      - name: Build
+        run: dotnet build XIVPhotoStudio/XIVPhotoStudio.csproj -c Release
+      - name: Package
+        shell: pwsh
+        run: |
+          $dll = Get-ChildItem XIVPhotoStudio/bin -Recurse -Filter XIVPhotoStudio.dll | Select-Object -First 1
+          if (!$dll) { throw 'Plugin DLL not found' }
+          New-Item -ItemType Directory -Path package
+          Copy-Item $dll.FullName package/
+          Copy-Item XIVPhotoStudio/XIVPhotoStudio.json package/
+          Compress-Archive package/* XIVPhotoStudio-0.1.0.0.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: XIVPhotoStudio-0.1.0.0
+          path: XIVPhotoStudio-0.1.0.0.zip
