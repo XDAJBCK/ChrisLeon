@@ -63,6 +63,7 @@
     "DownloadLinkInstall": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/LilaBloom/releases/LilaBloom-1.1.0.0.zip",
     "DownloadLinkUpdate": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/LilaBloom/releases/LilaBloom-1.1.0.0.zip",
     "DownloadLinkTesting": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/LilaBloom/releases/LilaBloom-1.1.0.0.zip",
-    "LastUpdate": 1797524108
+    "LastUpdate": 1797524108,
+    "IconUrl": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/icons/LilaBloom.png"
   }
 ]
