@@ -5,12 +5,21 @@ var count=0;
 var scrub=new FrameScrub();
 foreach(var frame in new[]{280f,160f,79.5f,0f}){
     scrub.Move(10,416,frame);
-    Check(FrameScrub.Plan(true,284.080f,frame)==FrameScrub.Seek.Hold,"reverse drag avoids native pose restart");
+    Check(FrameScrub.Plan(true,284.080f,frame)==FrameScrub.Seek.Absolute,"reverse drag seeks without mouse release");
 }
 Check(FrameScrub.Plan(false,284.080f,scrub.Commit()!.Value)==FrameScrub.Seek.Absolute && !scrub.Active,"release performs absolute seek to zero");
 Check(FrameScrub.Plan(true,284.080f,300)==FrameScrub.Seek.Advance,"forward preview still active");
 Check(FrameScrub.Plan(true,float.NaN,11)==FrameScrub.Seek.Hold,"no invalid delta during reload");
 Check(FrameScrub.Plan(false,22,21)==FrameScrub.Seek.Absolute,"manual step remains immediate");
+scrub.Move(42,416,280);
+Check(scrub.PreviewDue(100),"reverse preview immediately");
+scrub.Presented(100,true);
+scrub.Retarget(200);scrub.Retarget(150);
+Check(!scrub.PreviewDue(120) && scrub.PreviewDue(133) && scrub.Target==150,"latest reverse target after reload");
+scrub.Presented(133,true);
+Check(!scrub.PreviewDue(170),"no restart at rest");
+scrub.Retarget(37);
+Check(scrub.Commit()==37 && !scrub.PreviewDue(200),"release bypasses preview limit");
 scrub.Move(42,175,127.639f);
 scrub.Move(42,175,63.25f);
 Check(scrub.Target==63.25f && scrub.Duration(42,0)==175,"reverse drag survives stale frame and duration");
