@@ -155,12 +155,12 @@ public sealed partial class Plugin : IDalamudPlugin
         if (!Editor(out var s, out _))
         {
             var addon = gui.GetAddonByName("BannerEditor");
-            if (addon.IsNull || !addon.IsVisible) { start = null; history.Clear(); gesture=null; session = default; }
+            if (addon.IsNull || !addon.IsVisible) { scrub.Reset(); start = null; history.Clear(); gesture=null; session = default; }
             return;
         }
         var current = ((nint)s, s->OpenerEnabledGearsetIndex, (int)s->OpenType, (int)s->BannerEntry.BannerIndex);
         if (session == current && start != null) return;
-        nativeGesture=null; editing = null; session = current; start = PortraitPreset.FromState(); history.Clear(); gesture=null;
+        scrub.Reset(); nativeGesture=null; editing = null; session = current; start = PortraitPreset.FromState(); history.Clear(); gesture=null;
         originalDirty = s->HasDataChanged;
         ReadDefaults(s->CharaView);
     }

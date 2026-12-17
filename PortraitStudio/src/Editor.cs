@@ -132,6 +132,7 @@ public sealed partial class Plugin
         finally { ImGui.PopID(); }
     }
 
+    private readonly FrameScrub scrub=new();
     private unsafe void DrawTimeline(CharaViewPortrait* v)
     {
         if (!Editor(out var state,out var addon)) return;
@@ -139,7 +140,8 @@ public sealed partial class Plugin
         if (character==null) return;
         var timeline=character->Timeline.TimelineSequencer.GetSchedulerTimeline(0);
         var time=v->GetAnimationTime();
-        var max=LastFrame(v);
+        var pose=character->Timeline.BannerTimelineRowId;
+        var max=scrub.Duration(pose,LastFrame(v));
         if (timeline==null || !float.IsFinite(time) || time<0)
         {
             ImGui.TextDisabled(T("等待動作載入…","Loading pose…","読み込み中…"));
@@ -151,6 +153,7 @@ public sealed partial class Plugin
         var size=ImGui.GetFrameHeight();
         var next=time;
         var changed=false;
+        bool preview=false,commit=false,firstChange=false;
         ImGui.PushID("timeline");
         ImGui.PushStyleVar(ImGuiStyleVar.FrameRounding,size*.48f);
         try
@@ -174,16 +177,24 @@ public sealed partial class Plugin
             var inputWidth=Math.Max(100,ImGui.CalcTextSize("00000.000").X+20);
             ImGui.SetCursorPosX(origin+Math.Max(0,(width-inputWidth-ImGui.CalcTextSize(total).X-ImGui.GetStyle().ItemSpacing.X)/2));
             ImGui.SetNextItemWidth(inputWidth);
-            var typed=time;
+            var typed=scrub.Target??time;
             if (ImGui.InputFloat("##current",ref typed,0,0,"%.3f",ImGuiInputTextFlags.EnterReturnsTrue | ImGuiInputTextFlags.AutoSelectAll))
             { next=typed; changed=true; }
             ImGui.SameLine();
             ImGui.TextUnformatted(total);
-            var dragged=time;
+            var dragged=scrub.Target??time;
             ImGui.BeginDisabled(max<=0);
             ImGui.SetNextItemWidth(-1);
             if (ImGui.SliderFloat("##position",ref dragged,0,Math.Max(1,max),"",ImGuiSliderFlags.AlwaysClamp))
-            { next=dragged; changed=true; }
+            {
+                firstChange=!scrub.Active;
+                scrub.Move(pose,max,dragged);
+                if(scrub.Target is float frame){next=frame;changed=true;preview=true;}
+            }
+            if(scrub.Active && (!ImGui.IsItemActive() || ImGui.IsItemDeactivatedAfterEdit())){
+                next=scrub.Commit()!.Value;
+                commit=true;preview=false;changed=true;
+            }
             ImGui.EndDisabled();
             ImGui.TextDisabled(T("輸入幀數後按 Enter","Enter a frame and press Enter","フレームを入力して Enter"));
             ImGui.SameLine();
@@ -193,14 +204,15 @@ public sealed partial class Plugin
         finally { ImGui.PopStyleVar(); ImGui.PopID(); }
         if (!changed || !float.IsFinite(next)) return;
         next=NumericControl.Frame(next,time,max);
-        if (next!=time)
-        {
-            if (gesture!="time" || !ImGui.IsMouseDown(ImGuiMouseButton.Left))
-                Remember(PortraitPreset.FromState(),state->HasDataChanged);
-            gesture="time";
-            if (next>time) timeline->UpdateBanner(next-time,0);
-            else v->SetPoseTimed(character->Timeline.BannerTimelineRowId,next);
-        }
+        if(firstChange || (!preview && !commit && next!=time &&
+            (gesture!="time" || !ImGui.IsMouseDown(ImGuiMouseButton.Left))))
+            Remember(PortraitPreset.FromState(),state->HasDataChanged);
+        gesture="time";
+        var delta=FrameScrub.ForwardDelta(timeline->TimelineController.CurrentTimestamp,next);
+        if(preview && delta>0)
+            timeline->UpdateBanner(delta,0);
+        else if(commit || next!=time || preview)
+            v->SetPoseTimed(pose,next);
         v->ToggleAnimationPlayback(true);
         addon->PlayAnimationCheckbox->AtkComponentButton.IsChecked=false;
         state->SetHasChanged(true);
