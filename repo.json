@@ -36,7 +36,7 @@
     "InternalName": "PortraitStudio",
     "IconUrl": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/icons/PortraitStudio.png",
     "Author": "ChrisLeon",
-    "AssemblyVersion": "1.5.1.0",
+    "AssemblyVersion": "1.5.2.0",
     "DalamudApiLevel": 15,
     "ApplicableVersion": "any",
     "Punchline": "收藏及編輯肖像。",
@@ -45,9 +45,9 @@
     "Tags": [
       "portrait"
     ],
-    "DownloadLinkInstall": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/PortraitStudio/releases/PortraitStudio-1.5.1.0.zip",
-    "DownloadLinkUpdate": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/PortraitStudio/releases/PortraitStudio-1.5.1.0.zip",
-    "DownloadLinkTesting": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/PortraitStudio/releases/PortraitStudio-1.5.1.0.zip",
-    "LastUpdate": 1797511595
+    "DownloadLinkInstall": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/PortraitStudio/releases/PortraitStudio-1.5.2.0.zip",
+    "DownloadLinkUpdate": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/PortraitStudio/releases/PortraitStudio-1.5.2.0.zip",
+    "DownloadLinkTesting": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/PortraitStudio/releases/PortraitStudio-1.5.2.0.zip",
+    "LastUpdate": 1797511971
   }
 ]
