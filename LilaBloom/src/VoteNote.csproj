@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+ <PropertyGroup>
+  <TargetFramework>net10.0-windows</TargetFramework>
+  <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  <Nullable>enable</Nullable>
+  <PlatformTarget>x64</PlatformTarget>
+  <Version>1.1.0.3</Version>
+  <Authors>ChrisLeon</Authors>
+  <Company>ChrisLeon</Company>
+  <DalamudLibPath Condition="'$(DalamudLibPath)'==''">$(APPDATA)/XIVLauncher/addon/Hooks/dev</DalamudLibPath>
+ </PropertyGroup>
+ <ItemGroup>
+  <Reference Include="$(DalamudLibPath)/Dalamud.dll;$(DalamudLibPath)/Dalamud.Bindings.ImGui.dll;$(DalamudLibPath)/FFXIVClientStructs.dll;$(DalamudLibPath)/Lumina.dll;$(DalamudLibPath)/Lumina.Excel.dll;$(DalamudLibPath)/InteropGenerator.Runtime.dll" Private="false"/>
+  <None Update="VoteNote.json" CopyToOutputDirectory="PreserveNewest"/>
+  <None Update="images/icon.png" CopyToOutputDirectory="PreserveNewest"/>
+ </ItemGroup>
+</Project>

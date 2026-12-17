@@ -15,4 +15,4 @@ https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/repo.json
 | CL TOOL | [Source](CLTool/source/) | [Packages](CLTool/releases/) |
 | Portrait Studio | [Source](PortraitStudio/src/) | [Packages](PortraitStudio/releases/) |
 | XIV Photo Studio | [Source](XIVPhotoStudio/) | [Packages](XIVPhotoStudio/releases/) |
-| Lila Bloom | — | [Packages](LilaBloom/releases/) |
+| Lila Bloom | [Source](LilaBloom/src/) | [Packages](LilaBloom/releases/) |
