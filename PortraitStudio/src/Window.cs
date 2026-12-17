@@ -47,9 +47,14 @@ public sealed partial class Plugin
 
     private unsafe void Overlay()
     {
+        if(!config.PlateButton)return;
+        OwnOverlay();
         var card = gui.GetAddonByName("CharaCard");
         if (!config.PlateButton || card.IsNull || !card.IsReady || !card.IsVisible) return;
-        var native = (FFXIVClientStructs.FFXIV.Component.GUI.AtkUnitBase*)card.Address;
+        DrawCaptureBar((FFXIVClientStructs.FFXIV.Component.GUI.AtkUnitBase*)card.Address,false);
+    }
+    private unsafe void DrawCaptureBar(FFXIVClientStructs.FFXIV.Component.GUI.AtkUnitBase* native,bool own)
+    {
         using var theme = new Glass();
         var save=T("儲存至收藏庫","Save to collection","コレクションに保存");
         var copy=T("複製代碼","Copy code","コードをコピー");
@@ -69,17 +74,18 @@ public sealed partial class Plugin
         if(y+height>screen.Y && native->Y>=height+4)y=native->Y-height-4;
         ImGui.SetNextWindowPos(new(x,Math.Clamp(y,0,Math.Max(0,screen.Y-height))));
         ImGui.SetNextWindowSize(new(width,height));
-        bool show=ImGui.Begin("###PortraitStudioPlate", ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.NoMove |
+        bool show=ImGui.Begin(own?"###PortraitStudioOwn":"###PortraitStudioPlate", ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.NoMove |
             ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.NoFocusOnAppearing);
         try
         {
             if(!show)return;
             ImGui.SetWindowFontScale(plateScale);
-            if(Glass.Button(save,buttonWidth,true,2.45f))Plate();
+            if(Glass.Button(save,buttonWidth,true,2.45f)){if(own)CaptureSelected(native,false);else Plate();}
             if(!stack)ImGui.SameLine();
-            if(Glass.Button(copy,buttonWidth,false,2.45f))Plate(true);
+            if(Glass.Button(copy,buttonWidth,false,2.45f)){if(own)CaptureSelected(native,true);else Plate(true);}
             if(!stack)ImGui.SameLine();
             if(Glass.Button("Portrait Studio",buttonWidth,false,2.45f))Toggle();
+            if(own && Environment.TickCount64<ownFeedbackUntil)ImGui.SetTooltip(SafeText(ownFeedback));
         }
         finally { ImGui.End(); }
     }
@@ -153,7 +159,7 @@ public sealed partial class Plugin
         if (ImGui.Checkbox(T("自動暫存副本隊友（不加入收藏）","Cache party temporarily","パーティを一時保管"),ref config.CacheParty)) Save();
         if (ImGui.Combo("語言 / Language", ref config.Language, new[] {"繁體中文","English","日本語"}, 3)) Save();
         if (ImGui.Checkbox(T("顯示縮圖","Thumbnails","サムネイル"), ref config.Thumbnails)) Save();
-        if (ImGui.Checkbox(T("銘牌旁顯示擷取按鈕","Show plate capture buttons","プレートに保存ボタンを表示"), ref config.PlateButton)) Save();
+        if (ImGui.Checkbox(T("銘牌及肖像列表顯示快捷按鈕","Show plate and portrait list buttons","プレートとポートレート一覧にボタンを表示"), ref config.PlateButton)) Save();
         if (ImGui.Checkbox(T("對齊輔助線","Alignment guides","補助線"), ref config.Grid)) Save();
         if (ImGui.Button(T("備份收藏庫","Back up collection","バックアップ")))
         { library.Backup(); status = library.BackupPath; }
@@ -174,6 +180,7 @@ public sealed partial class Plugin
 
     private string Source(string source) => source switch
     {
+        "Own" => T("我的肖像","My portraits","自分の肖像"),
         "Duty" => T("隊伍","Party","パーティ"), "Plate" => T("冒險者銘牌","Adventurer plate","プレート"),
         "Editor" => T("編輯器","Editor","編集"), _ => T("匯入","Import","インポート")
     };

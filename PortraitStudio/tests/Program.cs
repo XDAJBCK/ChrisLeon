@@ -5,21 +5,32 @@ var count=0;
 var scrub=new FrameScrub();
 foreach(var frame in new[]{280f,160f,79.5f,0f}){
     scrub.Move(10,416,frame);
-    Check(FrameScrub.Plan(true,284.080f,frame)==FrameScrub.Seek.Absolute,"reverse drag seeks without mouse release");
+    Check(FrameScrub.Plan(true,284.080f,frame)==FrameScrub.Seek.Sample,"reverse drag samples without restarting the pose");
 }
 Check(FrameScrub.Plan(false,284.080f,scrub.Commit()!.Value)==FrameScrub.Seek.Absolute && !scrub.Active,"release performs absolute seek to zero");
 Check(FrameScrub.Plan(true,284.080f,300)==FrameScrub.Seek.Advance,"forward preview still active");
 Check(FrameScrub.Plan(true,float.NaN,11)==FrameScrub.Seek.Hold,"no invalid delta during reload");
 Check(FrameScrub.Plan(false,22,21)==FrameScrub.Seek.Absolute,"manual step remains immediate");
-scrub.Move(42,416,280);
-Check(scrub.PreviewDue(100),"reverse preview immediately");
-scrub.Presented(100,true);
-scrub.Retarget(200);scrub.Retarget(150);
-Check(!scrub.PreviewDue(120) && scrub.PreviewDue(133) && scrub.Target==150,"latest reverse target after reload");
-scrub.Presented(133,true);
-Check(!scrub.PreviewDue(170),"no restart at rest");
-scrub.Retarget(37);
-Check(scrub.Commit()==37 && !scrub.PreviewDue(200),"release bypasses preview limit");
+var body=new FFXIVClientStructs.Havok.Animation.Playback.Control.hkaAnimationControl();
+const float clip=416/30f+.5f;
+body.LocalTime=284.080f/30f;
+foreach(float target in new[]{280f,270.25f,250,201,175,159,127.639f,90,45,20,1,0}){
+    scrub.Move(42,416,target);
+    var previous=body.LocalTime;
+    Check(scrub.PreviewDue && scrub.Sample(ref body,284.080f,clip) && body.LocalTime<previous &&
+        Math.Abs(body.LocalTime*30-target)<.001f,"under continuous drag the clip itself steps backwards");
+    scrub.Presented();
+}
+Check(scrub.Active && scrub.PreviewDue,"live sampling continues until release");
+scrub.Retarget(310);
+Check(FrameScrub.Plan(true,284,310,scrub.Sampling)==FrameScrub.Seek.Sample &&
+      scrub.Sample(ref body,284,clip) && Math.Abs(body.LocalTime*30-310)<.001f,"change direction without jumping");
+Check(!scrub.Sample(ref body,284,2f) && !scrub.Sample(ref body,284,float.NaN),"ignore invalid and mismatched clips");
+Check(scrub.Commit()==310 && !scrub.PreviewDue && !scrub.Sampling,"release ends sampling");
+body.LocalTime=4.5f;
+scrub.Move(42,416,60);
+Check(scrub.Sample(ref body,120,clip) && body.LocalTime==2.5f,"preserve lead-in offset");
+scrub.Reset();
 scrub.Move(42,175,127.639f);
 scrub.Move(42,175,63.25f);
 Check(scrub.Target==63.25f && scrub.Duration(42,0)==175,"reverse drag survives stale frame and duration");
@@ -119,6 +130,22 @@ try
     Check(ImportSelection.Skipped(ImportFlags.All, ImportFlags.BannerBg) == ImportFlags.BannerBg,"unavailable background preserves all other selected fields");
     Check(ImportSelection.Skipped(ImportFlags.All, ImportFlags.BannerTimeline) == (ImportFlags.BannerTimeline | ImportFlags.AnimationProgress),"unavailable pose also preserves current time");
     Check(ImportSelection.Skipped(ImportFlags.CameraPosition, ImportFlags.BannerBg) == ImportFlags.None,"camera-only import ignores unavailable background");
+    var banner=new FFXIVClientStructs.FFXIV.Client.UI.Misc.BannerModuleEntry {
+        BannerBg=11, BannerFrame=12, BannerDecoration=13, BannerTimeline=214,
+        Expression=7, AnimationProgress=127.625f, CameraZoom=101, ImageRotation=-28,
+        DirectionalLightingBrightness=81, AmbientLightingColorGreen=127,Race=8
+    };
+    var mine=PortraitPreset.FromSaved(banner);
+    var encoded=mine.ToExportedString();
+    Check(PortraitPreset.FromExportedString(encoded)==mine,"own portrait round trip");
+    Check(mine.BannerBg==11 && mine.BannerFrame==12 && mine.BannerDecoration==13,"own background frame and accent");
+    Check(mine.Expression==7 && mine.BannerTimeline==214 && mine.AnimationProgress==127.625f,"own expression pose time");
+    Check(mine.CameraZoom==101 && mine.ImageRotation==-28 && mine.DirectionalLightingBrightness==81 && mine.AmbientLightingColorGreen==127,"own camera and lighting");
+    var mineFolder=Path.Combine(dir,"own");
+    var ownStore=new CollectionStore(mineFolder);
+    var ownEntry=new Entry(encoded,"02 AST",DateTimeOffset.UtcNow,"Own",Job:33,Race:banner.Race);
+    Check(ownStore.Capture(ownEntry) && !ownStore.Capture(ownEntry),"own save and duplicate protection");
+    Check(new CollectionStore(mineFolder).Items.Single() is {Job:33,Race:8,Source:"Own"},"own preset survives reload");
     Console.WriteLine($"{count} tests passed");
 }
 finally { if(Directory.Exists(dir)) Directory.Delete(dir,true); }

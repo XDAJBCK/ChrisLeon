@@ -265,7 +265,7 @@ public sealed partial class Plugin
                 next=scrub.Commit()!.Value;
                 commit=true;preview=false;changed=true;
             }
-            else if(scrub.Active && !preview && scrub.PreviewDue(Environment.TickCount64)){
+            else if(scrub.Active && !preview && scrub.PreviewDue){
                 next=scrub.Target!.Value;
                 preview=changed=true;
             }
@@ -283,25 +283,48 @@ public sealed partial class Plugin
             (gesture!="time" || !ImGui.IsMouseDown(ImGuiMouseButton.Left))))
             Remember(PortraitPreset.FromState(),state->HasDataChanged);
         gesture="time";
-        var now=Environment.TickCount64;
-        if(preview && !scrub.PreviewDue(now))return;
         var position=timeline->TimelineController.CurrentTimestamp;
-        var action=FrameScrub.Plan(preview,position,next);
+        var action=FrameScrub.Plan(preview,position,next,scrub.Sampling);
         switch(action){
             case FrameScrub.Seek.Advance:
                 timeline->UpdateBanner(FrameScrub.ForwardDelta(position,next),0);
                 break;
+            case FrameScrub.Seek.Sample:
+                // On reversal leave the scheduler parked. Only the preview actor's
+                // body clip moves; SetPoseTimed runs once when the user releases.
+                if(!paused)v->ToggleAnimationPlayback(true);
+                if(!PreviewBody(v,position))return;
+                break;
             case FrameScrub.Seek.Absolute:
-                if(preview || commit || next!=time)v->SetPoseTimed(pose,next);
+                if(commit || next!=time)v->SetPoseTimed(pose,next);
                 break;
             case FrameScrub.Seek.Hold:
                 if(!float.IsFinite(position)||position<0)return;
                 break;
         }
-        if(preview)scrub.Presented(now,action==FrameScrub.Seek.Absolute);
-        if(!paused || action==FrameScrub.Seek.Absolute)v->ToggleAnimationPlayback(true);
+        if(preview)scrub.Presented();
+        if(action!=FrameScrub.Seek.Sample && (!paused || action==FrameScrub.Seek.Absolute))
+            v->ToggleAnimationPlayback(true);
         addon->PlayAnimationCheckbox->AtkComponentButton.IsChecked=false;
-        state->SetHasChanged(true);
+        if(!state->HasDataChanged)state->SetHasChanged(true);
+    }
+
+    private unsafe bool PreviewBody(CharaViewPortrait* view,float position)
+    {
+        // Resolve the same clip used by LastFrame on each draw, never retain it.
+        var character=view->GetCharacter();
+        if(character==null)return false;
+        var model=(CharacterBase*)character->GameObject.DrawObject;
+        if(model==null || model->Skeleton==null)return false;
+        var skeleton=model->Skeleton;
+        if(skeleton->PartialSkeletonCount==0 || skeleton->PartialSkeletons==null)return false;
+        var body=skeleton->PartialSkeletons[0].GetHavokAnimatedSkeleton(0);
+        if(body==null || body->AnimationControls.Length<=0)return false;
+        var primary=body->AnimationControls[0].Value;
+        if(primary==null)return false;
+        var binding=primary->hkaAnimationControl.Binding.ptr;
+        if(binding==null || binding->Animation.ptr==null)return false;
+        return scrub.Sample(ref primary->hkaAnimationControl,position,binding->Animation.ptr->Duration);
     }
 
     private static unsafe int LastFrame(CharaViewPortrait* view)
@@ -316,7 +339,7 @@ public sealed partial class Plugin
         if (sk==null || sk->AnimationControls.Length==0 || sk->AnimationControls[0].Value==null) return 0;
         var binding=sk->AnimationControls[0].Value->hkaAnimationControl.Binding.ptr;
         if (binding==null || binding->Animation.ptr==null) return 0;
-        return Math.Max(0,(int)Math.Round(30*(binding->Animation.ptr->Duration > .5f ? binding->Animation.ptr->Duration-.5f : binding->Animation.ptr->Duration)));
+        return FrameScrub.FrameCount(binding->Animation.ptr->Duration);
     }
 
     private unsafe void Guides()
