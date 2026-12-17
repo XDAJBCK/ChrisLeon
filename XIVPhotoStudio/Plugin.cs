@@ -13,7 +13,6 @@ public sealed class PhotoSettings : Dalamud.Configuration.IPluginConfiguration
 {
     public int Version { get; set; } = 1;
     public int Selected { get; set; } = 1;
-    public bool KeepAspect { get; set; }
     public bool RestoreOnExit { get; set; } = true;
 }
 
@@ -25,7 +24,6 @@ public sealed class Plugin : IDalamudPlugin
     private readonly IClientState client;
     private readonly IGameConfig config;
     private readonly ResizeCheck resize=new();
-    private (uint w,uint h) native;
     private int outerWidth,outerHeight;
     private uint Screen(){
         try{if(config.TryGet(Dalamud.Game.Config.SystemConfigOption.ScreenMode,out uint mode))return mode;}
@@ -34,8 +32,6 @@ public sealed class Plugin : IDalamudPlugin
     }
     private static (uint w,uint h) ClientSize(nint h) =>
         GetClientRect(h,out var r) && r.Right>0 && r.Bottom>0 ? ((uint)r.Right,(uint)r.Bottom) : default;
-    private (uint width,uint height) Target(int mode) =>
-        ResizeCheck.Size(mode,settings.KeepAspect,saved?native:ClientSize(pi.UiBuilder.WindowHandlePtr));
     private bool wasGpose;
     private readonly PhotoSettings settings;
     private bool stable;
@@ -124,7 +120,7 @@ public sealed class Plugin : IDalamudPlugin
             }else ImGui.TextDisabled("  原生視窗");
             ImGui.Separator();
             int selected=settings.Selected;
-            var target=selected==1?"原生":$"{Target(selected).width} × {Target(selected).height}";
+            var target=selected==1?"原生":$"{Presets.Size(selected).width} × {Presets.Size(selected).height}";
             Row("解像度",target);
             bool busy=pending!=0||checking;
             ImGui.BeginDisabled(busy||restoreFailed);
@@ -133,11 +129,12 @@ public sealed class Plugin : IDalamudPlugin
                 if(Glass.Button(mode==1?"原生":$"{mode}K",MathF.Floor((width-24)/5),selected==mode))Select(mode);
             }
             ImGui.EndDisabled();
-            ImGui.BeginDisabled(busy||restoreFailed);
-            bool keep=settings.KeepAspect;
-            if(ImGui.Checkbox("跟原生比例（固定寬度）",ref keep)){settings.KeepAspect=keep;Save();}
-            ImGui.EndDisabled();
-            Row("顯示模式",Screen() switch {0=>"普通視窗",1=>"全螢幕",2=>"無邊框視窗",_=>"未知"});
+            var screenMode=Screen();
+            Row("顯示模式",screenMode switch {0=>"普通視窗",1=>"全螢幕",2=>"無邊框視窗",_=>"未知"});
+            if(selected!=1 && screenMode==1)
+                ImGui.TextColored(amber,"全螢幕不支援切換，請改用普通視窗。");
+            else if(selected!=1 && screenMode==2)
+                ImGui.TextColored(amber,"無邊框若無法切換，請改用普通視窗。");
             if(selected==8)ImGui.TextColored(amber,"8K 顯存負載高，建議先試 4K。");
             ImGui.Separator();
             Row("遊戲輸出",w==0?"未知":$"{w} × {h}");
@@ -165,7 +162,7 @@ public sealed class Plugin : IDalamudPlugin
             dl.AddCircleFilled(pos+new Vector2(settings.RestoreOnExit?1.89f:.71f,.71f)*u,.53f*u,0xffffffff);
             ImGui.Separator();
             ImGui.TextWrapped(status.Replace("%","%%"));
-            ImGui.BeginDisabled(busy||restoreFailed);
+            ImGui.BeginDisabled(busy||restoreFailed||(selected!=1 && screenMode==1));
             if(Glass.Button("套用解像度",width*.62f,true,2.25f))Request(settings.Selected);
             ImGui.EndDisabled();
             ImGui.SameLine();
@@ -182,7 +179,7 @@ public sealed class Plugin : IDalamudPlugin
         if(target==1){pending=1;waitFrames=0;checking=false;return;}
         if(pending!=0||checking||restoreFailed)return;
         if(Screen()==1){status="全螢幕模式請先改用普通視窗模式。";return;}
-        if(saved&&currentMode==target && Target(target)==resize.Target && Output()==resize.Target && ClientSize(hwnd)==resize.Target){
+        if(saved&&currentMode==target && Presets.Size(target)==resize.Target && Output()==resize.Target && ClientSize(hwnd)==resize.Target){
             monitor.Start(Environment.TickCount64,resize.Target.width,resize.Target.height);
             stable=false;checking=true;status="正在確認輸出…";return;
         }
@@ -243,13 +240,12 @@ public sealed class Plugin : IDalamudPlugin
     private void Apply(int mode)
     {
         if(Screen()==1)throw new InvalidOperationException("請先改用普通視窗模式。");
-        var size=Target(mode);
+        var size=Presets.Size(mode);
         nint h=pi.UiBuilder.WindowHandlePtr;
         if(h==0||!IsWindow(h)||IsIconic(h))throw new InvalidOperationException("遊戲視窗無法使用。");
         if(saved&&h!=hwnd)throw new InvalidOperationException("遊戲視窗已變更。");
         if(!saved){
-            native=ClientSize(h);
-            if(native==default)throw new InvalidOperationException("無法確認原本的視窗尺寸。");
+            if(ClientSize(h)==default)throw new InvalidOperationException("無法確認原本的視窗尺寸。");
             var placement=new WINDOWPLACEMENT{Length=(uint)Marshal.SizeOf<WINDOWPLACEMENT>()};
             if(!GetWindowPlacement(h,ref placement)||!GetWindowRect(h,out originalRect))throw new InvalidOperationException("無法儲存原本的視窗。");
             originalStyle=ReadStyle(h,GWL_STYLE);originalExStyle=ReadStyle(h,GWL_EXSTYLE);

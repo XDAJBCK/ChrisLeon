@@ -1,4 +1,3 @@
-using System;
 namespace XIVPhotoStudio;
 
 internal sealed class ResizeCheck
@@ -7,14 +6,6 @@ internal sealed class ResizeCheck
     private long started;
     private bool reached, retried;
 
-    internal static (uint width,uint height) Size(int mode,bool keep,(uint w,uint h) native)
-    {
-        var size=Presets.Size(mode);
-        if(!keep || native.w==0 || native.h==0)return size;
-        // Keep the preset width and round the height to the nearest even pixel.
-        var height=2*Math.Round(size.width*(double)native.h/native.w/2);
-        return height is >= 480 and <= 8192 ? (size.width,(uint)height) : size;
-    }
     internal void Start(long now,(uint,uint) target,(uint,uint) client)
     {
         started=now; Target=target; reached=client==target; retried=false;
