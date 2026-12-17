@@ -19,6 +19,7 @@ public sealed partial class Plugin
             FinishPreviews();
             dialogs.Draw();
             if (!ImGui.IsMouseDown(ImGuiMouseButton.Left) || ImGui.IsMouseClicked(ImGuiMouseButton.Left)) gesture = null;
+            if (!open || ImGui.IsMouseClicked(ImGuiMouseButton.Left)) scrub.Reset();
             TrackSession();
             TrackNativeEdit();
             if (Environment.TickCount64 >= nextDuty)
@@ -49,16 +50,36 @@ public sealed partial class Plugin
         var card = gui.GetAddonByName("CharaCard");
         if (!config.PlateButton || card.IsNull || !card.IsReady || !card.IsVisible) return;
         var native = (FFXIVClientStructs.FFXIV.Component.GUI.AtkUnitBase*)card.Address;
-        ImGui.SetNextWindowPos(new Vector2(native->X, native->Y + native->GetScaledHeight(true)));
-        ImGui.Begin("###PortraitStudioPlate", ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.AlwaysAutoResize |
+        using var theme = new Glass();
+        var save=T("儲存至收藏庫","Save to collection","コレクションに保存");
+        var copy=T("複製代碼","Copy code","コードをコピー");
+        var screen=ImGui.GetIO().DisplaySize;
+        const float plateScale=1.12f;
+        var unit=Glass.U*plateScale;
+        var longest=Math.Max(ImGui.CalcTextSize(save).X,Math.Max(ImGui.CalcTextSize(copy).X,ImGui.CalcTextSize("Portrait Studio").X))*plateScale;
+        var natural=longest+unit*1.75f;
+        var stack=screen.X<3*natural+56;
+        var buttons=stack?1:3;
+        var width=Math.Clamp((float)native->GetScaledWidth(true),Math.Min(screen.X-12,buttons*natural+28+(buttons-1)*6),Math.Max(screen.X-12,0));
+        width=Math.Max(80,Math.Min(width,buttons*(natural+unit*3)+28+(buttons-1)*6));
+        var buttonWidth=MathF.Floor((width-28-(buttons-1)*6)/buttons);
+        var height=24+MathF.Ceiling((stack?3:1)*2.45f*unit)+(stack?14:0);
+        var x=Math.Clamp(native->X+(native->GetScaledWidth(true)-width)*.5f,0,Math.Max(0,screen.X-width));
+        float y=native->Y+native->GetScaledHeight(true)+4;
+        if(y+height>screen.Y && native->Y>=height+4)y=native->Y-height-4;
+        ImGui.SetNextWindowPos(new(x,Math.Clamp(y,0,Math.Max(0,screen.Y-height))));
+        ImGui.SetNextWindowSize(new(width,height));
+        bool show=ImGui.Begin("###PortraitStudioPlate", ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.NoMove |
             ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.NoFocusOnAppearing);
         try
         {
-            if (ImGui.Button(T("儲存至收藏庫","Save to collection","コレクションに保存"))) Plate();
-            ImGui.SameLine();
-            if (ImGui.Button(T("複製代碼","Copy code","コードをコピー"))) Plate(true);
-            ImGui.SameLine();
-            if (ImGui.Button("Portrait Studio")) Toggle();
+            if(!show)return;
+            ImGui.SetWindowFontScale(plateScale);
+            if(Glass.Button(save,buttonWidth,true,2.45f))Plate();
+            if(!stack)ImGui.SameLine();
+            if(Glass.Button(copy,buttonWidth,false,2.45f))Plate(true);
+            if(!stack)ImGui.SameLine();
+            if(Glass.Button("Portrait Studio",buttonWidth,false,2.45f))Toggle();
         }
         finally { ImGui.End(); }
     }

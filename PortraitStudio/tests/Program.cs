@@ -2,6 +2,17 @@ using PortraitStudio;
 using System.Buffers.Binary;
 
 var count=0;
+var scrub=new FrameScrub();
+scrub.Move(42,175,127.639f);
+scrub.Move(42,175,63.25f);
+Check(scrub.Target==63.25f && scrub.Duration(42,0)==175,"reverse drag survives stale frame and duration");
+Check(FrameScrub.ForwardDelta(127.639f,63.25f)==0,"reverse seeks absolutely");
+Check(FrameScrub.ForwardDelta(63.25f,64)==.75f,"preview forward delta");
+Check(scrub.Commit()==63.25f && scrub.Commit()==null,"commit release once");
+scrub.Move(42,175,-1);Check(scrub.Commit()==0,"reverse to first frame");
+scrub.Move(42,175,200);Check(scrub.Commit()==175,"clamp last");
+scrub.Move(42,175,55);scrub.Duration(43,90);Check(!scrub.Active,"cancel on pose switch");
+scrub.Move(42,175,87);scrub.Move(42,175,32);scrub.Move(42,175,42);Check(scrub.Commit()==42,"reverse direction twice");
 Check(PoseLabel.Format("","Dance",12).Contains("Dance"),"use emote name");
 Check(PoseLabel.Format("","",9)=="#9","missing name fallback");
 Check(PoseLabel.Format("Dance","Dance",1)=="Dance  #1","avoid duplicate names");
