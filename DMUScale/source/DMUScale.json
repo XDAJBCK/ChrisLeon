@@ -1,0 +1,11 @@
+{
+  "Name": "DMU Scale · 絕妖星縮放",
+  "InternalName": "DMUScale",
+  "Author": "ChrisLeon",
+  "AssemblyVersion": "1.7.0.0",
+  "DalamudApiLevel": 15,
+  "ApplicableVersion": "any",
+  "Punchline": "絕妖星模型縮放",
+  "Description": "設定指令 /dmuscale",
+  "RepoUrl": "https://github.com/XDAJBCK/ChrisLeon"
+}
