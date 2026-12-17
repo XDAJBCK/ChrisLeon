@@ -47,9 +47,9 @@ public sealed class Plugin : IDalamudPlugin
     private const int GWL_STYLE=-16, GWL_EXSTYLE=-20, VK_F9=0x78;
     private const long WS_CAPTION=0x00C00000L, WS_OVERLAPPEDWINDOW=0x00CF0000L, WS_POPUP=0x80000000L, WS_MAXIMIZE=0x01000000L, WS_MINIMIZE=0x20000000L;
     private const uint SWP_FLAGS=0x0034;
-    public Plugin(IDalamudPluginInterface pi, ICommandManager commands, IFramework framework, IClientState client)
+    public Plugin(IDalamudPluginInterface pi, ICommandManager commands, IFramework framework, IClientState client, ITextureProvider textures)
     {
-        this.client=client;
+        this.client=client; this.textures=textures;
         try{settings=pi.GetPluginConfig() as PhotoSettings ?? new PhotoSettings();}
         catch{settings=new PhotoSettings();}
         settings.Selected=Presets.Normalize(settings.Selected);
@@ -80,58 +80,82 @@ public sealed class Plugin : IDalamudPlugin
         var rt=FFXIVClientStructs.FFXIV.Client.Graphics.Render.RenderTargetManager.Instance();
         return rt==null?0:rt->RenderHeight;
     }
+    private readonly ITextureProvider textures;
+    private bool details;
     private void Draw()
     {
         if(!open)return;
-        if(ImGui.Begin("XIV Photo Studio",ref open,ImGuiWindowFlags.AlwaysAutoResize)){
-            ImGui.TextUnformatted(client.IsGPosing?"GPOSE  ·  拍照模式":"一般模式");
+        using var glass=new Glass();
+        float u=Glass.U, width=MathF.Max(345,u*21);
+        ImGui.SetNextWindowSizeConstraints(new(width+28,0),new(width+28,Math.Max(320,ImGui.GetIO().DisplaySize.Y-30)));
+        bool visible=ImGui.Begin("XIV Photo Studio",ref open,ImGuiWindowFlags.AlwaysAutoResize|ImGuiWindowFlags.NoTitleBar);
+        try{
+            if(!visible)return;
+            Glass.Header(textures,"XIV Photo Studio",width,ref open);
+            width=Math.Max(280,ImGui.GetContentRegionAvail().X);
+            var bright=new Vector4(.34f,1,.85f,1);
+            var amber=new Vector4(1,.76f,.38f,1);
             var (w,h)=Output();
             var scene=SceneHeight();
-            ImGui.TextUnformatted(w==0?"遊戲輸出  未知":$"遊戲輸出  {w} x {h}");
-            if(GetClientRect(pi.UiBuilder.WindowHandlePtr,out var rect))
-                ImGui.TextUnformatted($"視窗大小  {rect.Right-rect.Left} x {rect.Bottom-rect.Top}");
-            ImGui.TextUnformatted(scene==0?"場景高度  未知":$"場景高度  {scene} px");
-            var amber=new Vector4(1,.76f,.38f,1);
-            if(scene>0 && scene<h)ImGui.TextColored(amber,"場景高度低於輸出，請檢查動態解像度。");
+            void Row(string label,string value){
+                ImGui.TextUnformatted(label);
+                ImGui.SameLine(Math.Max(ImGui.GetItemRectSize().X+10,width-ImGui.CalcTextSize(value).X));
+                ImGui.TextColored(Glass.Light,value);
+            }
+            ImGui.TextColored(client.IsGPosing?bright:Glass.Light,client.IsGPosing?"●  GPOSE":"一般模式");
+            ImGui.SameLine();
             if(currentMode!=0){
                 bool ok=stable && Presets.Size(currentMode)==(w,h);
-                ImGui.TextColored(ok?new Vector4(.3f,1,.5f,1):amber,
-                    ok?$"{currentMode}K 輸出已穩定":checking?"正在確認輸出…":$"未確認 {currentMode}K 輸出");
-            }
+                ImGui.TextColored(ok?bright:amber,ok?$"  {currentMode}K 輸出已穩定":checking?"  確認輸出中…":$"  未確認 {currentMode}K 輸出");
+            }else ImGui.TextDisabled("  原生視窗");
             ImGui.Separator();
+            int selected=settings.Selected;
+            var target=selected==1?"原生":$"{Presets.Size(selected).width} × {Presets.Size(selected).height}";
+            Row("解像度",target);
             bool busy=pending!=0||checking;
             ImGui.BeginDisabled(busy||restoreFailed);
             foreach(int mode in Presets.Modes){
                 if(mode!=1)ImGui.SameLine();
-                if(ImGui.RadioButton(mode==1?"原生":$"{mode}K",settings.Selected==mode))Select(mode);
+                if(Glass.Button(mode==1?"原生":$"{mode}K",MathF.Floor((width-24)/5),selected==mode))Select(mode);
             }
-            int selected=settings.Selected;
-            if(selected==1)ImGui.TextUnformatted("原生  ·  使用遊戲原本的視窗大小");
-            else{
-                var size=Presets.Size(selected);
-                ImGui.TextUnformatted($"已選擇  {size.width} x {size.height}");
-            }
+            ImGui.EndDisabled();
             if(selected==8)ImGui.TextColored(amber,"8K 顯存負載高，建議先試 4K。");
-            if(ImGui.Button("套用解像度"))Request(selected);
+            ImGui.Separator();
+            Row("遊戲輸出",w==0?"未知":$"{w} × {h}");
+            Row("場景高度",scene==0?"未知":$"{scene} px");
+            if(GetClientRect(pi.UiBuilder.WindowHandlePtr,out var rect))
+                Row("視窗大小",$"{rect.Right-rect.Left} × {rect.Bottom-rect.Top}");
+            if(scene>0&&scene<h)ImGui.TextColored(amber,"場景高度偏低，請檢查動態解像度。");
+            ImGui.Separator();
+            if(ImGui.Selectable(details?"Aurora Shade   相容模式（實驗）   −":"Aurora Shade   相容模式（實驗）   +",details))details=!details;
+            if(details){
+                ImGui.TextWrapped("偵測結果  "+shader);
+                ImGui.TextWrapped("請先關閉濾鏡，待輸出穩定後再開啟。");
+            }
+            ImGui.Separator();
+            ImGui.AlignTextToFramePadding();
+            ImGui.TextUnformatted("離開 GPOSE 時自動還原");
+            ImGui.SameLine(width-2.6f*u);
+            var pos=ImGui.GetCursorScreenPos();
+            if(ImGui.InvisibleButton("##restoreOnExit",new(2.6f*u,1.42f*u))){
+                settings.RestoreOnExit=!settings.RestoreOnExit;Save();
+            }
+            var dl=ImGui.GetWindowDrawList();
+            var tint=settings.RestoreOnExit?Glass.Accent:new Vector4(.3f,.28f,.4f,1);
+            dl.AddRectFilled(pos,pos+new Vector2(2.6f*u,1.42f*u),ImGui.GetColorU32(ImGui.IsItemHovered()?Glass.Light:tint),u);
+            dl.AddCircleFilled(pos+new Vector2(settings.RestoreOnExit?1.89f:.71f,.71f)*u,.53f*u,0xffffffff);
+            ImGui.Separator();
+            ImGui.TextWrapped(status.Replace("%","%%"));
+            ImGui.BeginDisabled(busy||restoreFailed);
+            if(Glass.Button("套用解像度",width*.62f,true,2.25f))Request(settings.Selected);
             ImGui.EndDisabled();
             ImGui.SameLine();
             ImGui.BeginDisabled(!saved&&pending==0);
-            if(ImGui.Button("還原 (F9)"))Request(1);
+            if(Glass.Button("還原 F9",width*.38f-6,false,2.25f))Request(1);
             ImGui.EndDisabled();
-            bool auto=settings.RestoreOnExit;
-            if(ImGui.Checkbox("離開 GPOSE 時自動還原",ref auto)){
-                settings.RestoreOnExit=auto;Save();
-            }
-            ImGui.TextWrapped(status);
-            ImGui.Separator();
-            ImGui.TextUnformatted("Aurora Shade 相容模式（實驗性）");
-            ImGui.TextUnformatted("偵測結果  "+shader);
-            ImGui.TextUnformatted("先關閉濾鏡，待輸出穩定後再開啟。");
-            if(ImGui.Button("隱藏面板拍照（F9 還原）")){
-                hiddenForPhoto=true;open=false;
-            }
-        }
-        ImGui.End();
+            if(Glass.Button("隱藏面板拍照",width,false)){hiddenForPhoto=true;open=false;}
+            if(ImGui.IsItemHovered())ImGui.SetTooltip("按 F9 還原視窗及面板");
+        }finally{ImGui.End();}
     }
     private void Request(int target)
     {
