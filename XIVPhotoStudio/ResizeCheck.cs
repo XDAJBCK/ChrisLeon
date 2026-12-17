@@ -6,6 +6,15 @@ internal sealed class ResizeCheck
     private long started;
     private bool reached, retried;
 
+    // A borderless game can keep caption style bits while drawing over the frame.
+    internal static (int width,int height) Outer((uint width,uint height) target,
+        (uint w,uint h) client,int windowWidth,int windowHeight)
+    {
+        long dx=windowWidth-(long)client.w, dy=windowHeight-(long)client.h;
+        if(client.w==0 || client.h==0 || dx is <0 or >512 || dy is <0 or >512)
+            return ((int)target.width,(int)target.height);
+        return ((int)(target.width+dx),(int)(target.height+dy));
+    }
     internal void Start(long now,(uint,uint) target,(uint,uint) client)
     {
         started=now; Target=target; reached=client==target; retried=false;

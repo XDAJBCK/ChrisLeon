@@ -245,6 +245,10 @@ public sealed partial class Plugin : IDalamudPlugin
                 if(hwnd==pi.UiBuilder.WindowHandlePtr && !IsIconic(hwnd) && GetForegroundWindow()==hwnd &&
                     resize.Retry(now,actual,(w,h),Screen())){
                     // One fallback without WM_WINDOWPOSCHANGING, only for a rejected size.
+                    if(borderless){
+                        MeasureBorderless(hwnd,resize.Target);
+                        syncSent=false;
+                    }
                     const uint SWP_NOSENDCHANGING=0x0400;
                     if(!SetWindowPos(hwnd,0,originalRect.Left,originalRect.Top,outerWidth,outerHeight,SWP_FLAGS|SWP_NOSENDCHANGING))
                         throw new InvalidOperationException("視窗重試失敗。");
@@ -275,6 +279,13 @@ public sealed partial class Plugin : IDalamudPlugin
             status=error;
         }
     }
+    private void MeasureBorderless(nint handle,(uint width,uint height) size)
+    {
+        if(!GetWindowRect(handle,out var bounds))
+            throw new InvalidOperationException("無法量度視窗大小。");
+        (outerWidth,outerHeight)=ResizeCheck.Outer(size,ClientSize(handle),
+            bounds.Right-bounds.Left,bounds.Bottom-bounds.Top);
+    }
     private void Apply(int mode)
     {
         restoreUntil=0;
@@ -303,10 +314,13 @@ public sealed partial class Plugin : IDalamudPlugin
         long target=borderless?style:(style&~(WS_OVERLAPPEDWINDOW|WS_MAXIMIZE|WS_MINIMIZE))|WS_POPUP;
         if(target!=style)WriteStyle(h,GWL_STYLE,(nint)target);
         int w=(int)size.width,height=(int)size.height;
-        var r=new RECT{Right=w,Bottom=height};
-        uint dpi=GetDpiForWindow(h);
-        if(dpi==0||!AdjustWindowRectExForDpi(ref r,unchecked((uint)target),GetMenu(h)!=0,unchecked((uint)ReadStyle(h,GWL_EXSTYLE).ToInt64()),dpi))throw new InvalidOperationException("無法計算視窗大小。");
-        outerWidth=r.Right-r.Left;outerHeight=r.Bottom-r.Top;
+        if(borderless)MeasureBorderless(h,size);
+        else{
+            var r=new RECT{Right=w,Bottom=height};
+            uint dpi=GetDpiForWindow(h);
+            if(dpi==0||!AdjustWindowRectExForDpi(ref r,unchecked((uint)target),GetMenu(h)!=0,unchecked((uint)ReadStyle(h,GWL_EXSTYLE).ToInt64()),dpi))throw new InvalidOperationException("無法計算視窗大小。");
+            outerWidth=r.Right-r.Left;outerHeight=r.Bottom-r.Top;
+        }
         if(!SetWindowPos(h,0,originalRect.Left,originalRect.Top,outerWidth,outerHeight,SWP_FLAGS))throw new InvalidOperationException("切換失敗。");
         resize.Start(Environment.TickCount64,size,ClientSize(h));
         if(borderless && Output()!=size && GetForegroundWindow()==h)
