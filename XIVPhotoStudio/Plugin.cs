@@ -16,7 +16,7 @@ public sealed class PhotoSettings : Dalamud.Configuration.IPluginConfiguration
     public bool RestoreOnExit { get; set; } = true;
 }
 
-public sealed class Plugin : IDalamudPlugin
+public sealed partial class Plugin : IDalamudPlugin
 {
     private readonly IDalamudPluginInterface pi;
     private readonly ICommandManager commands;
@@ -122,7 +122,7 @@ public sealed class Plugin : IDalamudPlugin
             int selected=settings.Selected;
             var target=selected==1?"原生":$"{Presets.Size(selected).width} × {Presets.Size(selected).height}";
             Row("解像度",target);
-            bool busy=pending!=0||checking;
+            bool busy=pending!=0||checking||transition.Busy;
             ImGui.BeginDisabled(busy||restoreFailed);
             foreach(int mode in Presets.Modes){
                 if(mode!=1)ImGui.SameLine();
@@ -131,10 +131,14 @@ public sealed class Plugin : IDalamudPlugin
             ImGui.EndDisabled();
             var screenMode=Screen();
             Row("顯示模式",screenMode switch {0=>"普通視窗",1=>"全螢幕",2=>"無邊框視窗",_=>"未知"});
-            if(selected!=1 && screenMode==1)
-                ImGui.TextColored(amber,"全螢幕不支援切換，請改用普通視窗。");
-            else if(selected!=1 && screenMode==2)
-                ImGui.TextColored(amber,"無邊框若無法切換，請改用普通視窗。");
+            if(transition.Owned)ImGui.TextColored(amber,"暫轉視窗中，F9 還原全螢幕");
+            else if(screenMode==1){
+                ImGui.BeginDisabled(busy||saved);
+                ImGui.Checkbox("自動暫轉普通視窗（實驗）",ref allowSwitch);
+                ImGui.EndDisabled();
+                ImGui.TextWrapped("請先關閉濾鏡。切換時可能短暫黑屏，離開 GPOSE 會自動還原。");
+            }
+            else if(screenMode==2)ImGui.TextDisabled("無邊框模式會同步遊戲輸出");
             if(selected==8)ImGui.TextColored(amber,"8K 顯存負載高，建議先試 4K。");
             ImGui.Separator();
             Row("遊戲輸出",w==0?"未知":$"{w} × {h}");
@@ -149,6 +153,8 @@ public sealed class Plugin : IDalamudPlugin
                 ImGui.TextWrapped("請先關閉濾鏡，待輸出穩定後再開啟。");
             }
             ImGui.Separator();
+            bool forced=transition.Owned||(screenMode==1&&allowSwitch);
+            ImGui.BeginDisabled(forced);
             ImGui.AlignTextToFramePadding();
             ImGui.TextUnformatted("離開 GPOSE 時自動還原");
             ImGui.SameLine(width-2.6f*u);
@@ -157,16 +163,17 @@ public sealed class Plugin : IDalamudPlugin
                 settings.RestoreOnExit=!settings.RestoreOnExit;Save();
             }
             var dl=ImGui.GetWindowDrawList();
-            var tint=settings.RestoreOnExit?Glass.Accent:new Vector4(.3f,.28f,.4f,1);
+            var tint=(forced||settings.RestoreOnExit)?Glass.Accent:new Vector4(.3f,.28f,.4f,1);
             dl.AddRectFilled(pos,pos+new Vector2(2.6f*u,1.42f*u),ImGui.GetColorU32(ImGui.IsItemHovered()?Glass.Light:tint),u);
-            dl.AddCircleFilled(pos+new Vector2(settings.RestoreOnExit?1.89f:.71f,.71f)*u,.53f*u,0xffffffff);
+            dl.AddCircleFilled(pos+new Vector2((forced||settings.RestoreOnExit)?1.89f:.71f,.71f)*u,.53f*u,0xffffffff);
+            ImGui.EndDisabled();
             ImGui.Separator();
             ImGui.TextWrapped(status.Replace("%","%%"));
-            ImGui.BeginDisabled(busy||restoreFailed||(selected!=1 && screenMode==1));
+            ImGui.BeginDisabled(busy||restoreFailed||(selected!=1 && screenMode==1 && !allowSwitch));
             if(Glass.Button("套用解像度",width*.62f,true,2.25f))Request(settings.Selected);
             ImGui.EndDisabled();
             ImGui.SameLine();
-            ImGui.BeginDisabled(!saved&&pending==0);
+            ImGui.BeginDisabled(!Active&&pending==0);
             if(Glass.Button("還原 F9",width*.38f-6,false,2.25f))Request(1);
             ImGui.EndDisabled();
             if(Glass.Button("隱藏面板拍照",width,false)){hiddenForPhoto=true;open=false;}
@@ -177,8 +184,8 @@ public sealed class Plugin : IDalamudPlugin
     {
         if(disposed)return;
         if(target==1){pending=1;waitFrames=0;checking=false;return;}
-        if(pending!=0||checking||restoreFailed)return;
-        if(Screen()==1){status="全螢幕模式請先改用普通視窗模式。";return;}
+        if(pending!=0||checking||restoreFailed||transition.Busy)return;
+        if(Screen()==1&&!allowSwitch){status="全螢幕模式請先改用普通視窗模式。";return;}
         if(saved&&currentMode==target && Presets.Size(target)==resize.Target && Output()==resize.Target && ClientSize(hwnd)==resize.Target){
             monitor.Start(Environment.TickCount64,resize.Target.width,resize.Target.height);
             stable=false;checking=true;status="正在確認輸出…";return;
@@ -193,20 +200,22 @@ public sealed class Plugin : IDalamudPlugin
         if(disposed)return;
         bool gpose=client.IsGPosing;
         if(gpose&&!wasGpose){open=true;shader=DetectExternalShader();}
-        if(Presets.RestoreOnExit(wasGpose,gpose,settings.RestoreOnExit,saved||pending>1)){
-            hiddenForPhoto=false;Request(1);
+        if(Presets.RestoreOnExit(wasGpose,gpose,settings.RestoreOnExit||transition.Owned||(pending>1&&Screen()==1),Active||pending>1)){
+            Request(1);
         }
         wasGpose=gpose;
         bool down=(GetAsyncKeyState(VK_F9)&0x8000)!=0;
-        if(down&&!f9WasDown&&(saved||pending!=0||hiddenForPhoto)&&GetForegroundWindow()==pi.UiBuilder.WindowHandlePtr)Request(1);
+        if(down&&!f9WasDown&&(Active||pending!=0||hiddenForPhoto)&&GetForegroundWindow()==pi.UiBuilder.WindowHandlePtr)Request(1);
         f9WasDown=down;
         try {
             if(pending!=0){
                 if(waitFrames>0){waitFrames--;return;}
                 int action=pending;pending=0;
-                if(action==1){Restore();return;}
-                Apply(action);return;
+                if(action==1){EndSession();return;}
+                BeginApply(action);return;
             }
+            if(transition.Busy){AdvanceMode();return;}
+            if(restoreUntil!=0){CheckBorderlessRestore();return;}
             if(checking){
                 var (w,h)=Output();
                 var now=Environment.TickCount64;
@@ -221,6 +230,12 @@ public sealed class Plugin : IDalamudPlugin
                     resize.Retry(now,actual,(w,h),uint.MaxValue);
                     status="已重試一次，正在確認輸出…";
                 }
+                if(borderless && !syncSent && now-resizeAt>=100 && (w,h)!=resize.Target &&
+                    actual==resize.Target && Screen()==2 && hwnd==pi.UiBuilder.WindowHandlePtr &&
+                    GetForegroundWindow()==hwnd && !IsIconic(hwnd)){
+                    syncSent=SyncBorderless(hwnd,resize.Target);
+                    if(syncSent)status="正在同步無邊框輸出…";
+                }
                 var state=actual==resize.Target?monitor.Check(now,w,h):monitor.Check(now,0,0);
                 if(state!=OutputMonitor.Result.Waiting){
                     checking=false;
@@ -228,18 +243,25 @@ public sealed class Plugin : IDalamudPlugin
                     status=stable?
                         "拍照前請確認輸出尺寸及濾鏡效果。":
                         resize.Failure(actual,(w,h));
+                    if(!stable && transition.Owned)EndSession("輸出未達目標，已取消。");
                 }
             }
         }catch(Exception ex){
             pending=0;checking=false;
             string error=ex.Message;
-            if(saved){try{Restore();}catch(Exception rollback){restoreFailed=true;status=error+"; 還原失敗："+rollback.Message;return;}}
+            if(Active){try{EndSession(error);return;}catch(Exception rollback){restoreFailed=true;status=error+"; 還原失敗："+rollback.Message;return;}}
             status=error;
         }
     }
     private void Apply(int mode)
     {
-        if(Screen()==1)throw new InvalidOperationException("請先改用普通視窗模式。");
+        restoreUntil=0;
+        uint screen=Screen();
+        if(screen is not (0 or 2))throw new InvalidOperationException("請先確認遊戲視窗模式。");
+        if(transition.Owned && screen!=0)throw new InvalidOperationException("顯示模式已變更。");
+        if(!saved)borderless=screen==2;
+        syncSent=false;
+        resizeAt=Environment.TickCount64;
         var size=Presets.Size(mode);
         nint h=pi.UiBuilder.WindowHandlePtr;
         if(h==0||!IsWindow(h)||IsIconic(h))throw new InvalidOperationException("遊戲視窗無法使用。");
@@ -254,7 +276,7 @@ public sealed class Plugin : IDalamudPlugin
         
         if(IsZoomed(h))ShowWindow(h,9);
         long style=ReadStyle(h,GWL_STYLE).ToInt64();
-        long target=(style&~(WS_OVERLAPPEDWINDOW|WS_MAXIMIZE|WS_MINIMIZE))|WS_POPUP;
+        long target=borderless?style:(style&~(WS_OVERLAPPEDWINDOW|WS_MAXIMIZE|WS_MINIMIZE))|WS_POPUP;
         if(target!=style)WriteStyle(h,GWL_STYLE,(nint)target);
         int w=(int)size.width,height=(int)size.height;
         var r=new RECT{Right=w,Bottom=height};
@@ -263,6 +285,8 @@ public sealed class Plugin : IDalamudPlugin
         outerWidth=r.Right-r.Left;outerHeight=r.Bottom-r.Top;
         if(!SetWindowPos(h,0,originalRect.Left,originalRect.Top,outerWidth,outerHeight,SWP_FLAGS))throw new InvalidOperationException("切換失敗。");
         resize.Start(Environment.TickCount64,size,ClientSize(h));
+        if(borderless && Output()!=size && GetForegroundWindow()==h)
+            syncSent=SyncBorderless(h,size);
         currentMode=mode;stable=false;
         monitor.Start(Environment.TickCount64,(uint)w,(uint)height);
         checking=true;status="等待輸出穩定…";
@@ -276,6 +300,14 @@ public sealed class Plugin : IDalamudPlugin
         if(!SetWindowPos(hwnd,0,originalRect.Left,originalRect.Top,originalRect.Right-originalRect.Left,originalRect.Bottom-originalRect.Top,SWP_FLAGS))throw new InvalidOperationException("無法還原視窗大小。");
         var placement=originalPlacement;
         if(!SetWindowPlacement(hwnd,ref placement))throw new InvalidOperationException("無法還原視窗位置。");
+        if(borderless && Screen()==2){
+            var native=ClientSize(hwnd);
+            if(native!=default && Output()!=native)SyncBorderless(hwnd,native);
+            if(!disposed){
+                restoreSize=native;
+                restoreUntil=Environment.TickCount64+5000;
+            }
+        }
         saved=false;restoreFailed=false;currentMode=0;checking=false;status="已還原原本的視窗。";
     }
     private static nint ReadStyle(nint h,int index)
@@ -315,7 +347,7 @@ public sealed class Plugin : IDalamudPlugin
     public void Dispose()
     {
         disposed=true;framework.Update-=Update;pi.UiBuilder.Draw-=Draw;pi.UiBuilder.OpenMainUi-=Open;commands.RemoveHandler("/photostudio");
-        if(saved){try{Restore();}catch{}}
+        if(Active){try{EndSession();}catch{if(transition.Owned)try{config.Set(Dalamud.Game.Config.SystemConfigOption.ScreenMode,1u);}catch{}}}
     }
     [StructLayout(LayoutKind.Sequential)]private struct RECT{public int Left,Top,Right,Bottom;}
     [StructLayout(LayoutKind.Sequential)]private struct POINT{public int X,Y;}
@@ -337,4 +369,3 @@ public sealed class Plugin : IDalamudPlugin
     [DllImport("user32.dll")]private static extern bool AdjustWindowRectExForDpi(ref RECT r,uint style,bool menu,uint exStyle,uint dpi);
     [DllImport("user32.dll",SetLastError=true)]private static extern bool SetWindowPos(nint h,nint after,int x,int y,int w,int height,uint flags);
 }
-

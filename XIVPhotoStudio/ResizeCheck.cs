@@ -13,7 +13,7 @@ internal sealed class ResizeCheck
     internal bool Retry(long now,(uint,uint) client,(uint,uint) output,uint screen)
     {
         reached |= client==Target;
-        if(reached || retried || screen is not (0 or 2) || client==default ||
+        if(client==Target || (reached && screen!=2) || retried || screen is not (0 or 2) || client==default ||
            output==Target || now-started is <800 or >3000)return false;
         retried=true;
         return true;
