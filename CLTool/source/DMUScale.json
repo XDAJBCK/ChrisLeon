@@ -1,6 +1,7 @@
 {
   "Name": "CL Tools",
   "InternalName": "DMUScale",
+  "IconUrl": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/icons/CLTool.png",
   "Author": "ChrisLeon",
   "AssemblyVersion": "1.8.0.0",
   "DalamudApiLevel": 15,
