@@ -32,4 +32,18 @@ Test(m.Check(15000,3440,1440)==OutputMonitor.Result.Timeout);
 m.Start(0,3840,2160);for(int i=0;i<=14;i++)Test(m.Check(i*100,3840,2160)==OutputMonitor.Result.Waiting);
 Test(m.Check(1500,3840,2160)==OutputMonitor.Result.Stable);
 Test(Presets.RestoreOnExit(true,false,true,true));Test(Presets.Size(4)==goal);
+foreach(var (k,height,narrow,wide,auto) in new (int,uint,uint,uint,uint)[]{
+    (2,1440,2560,3360,3440),(4,2160,3840,5040,5160),
+    (6,3240,5760,7560,7740),(8,4320,7680,10080,10320)}){
+    Test(Presets.Resolve(k,0,orig)==(narrow,height));
+    Test(Presets.Resolve(k,1,orig)==(wide,height));
+    Test(Presets.Resolve(k,2,orig)==(auto,height));
+    Test(Presets.Resolve(k,2,(1920,1080))==(narrow,height));
+    Test(Presets.Resolve(k,2,default)==default);
+    Test(Presets.Resolve(k,1,default)==(wide,height));
+}
+Test(Presets.Resolve(4,2,(2560,1351))==(4092,2160));
+Test(Presets.Resolve(8,2,(uint.MaxValue,1))==default);
+Test(Presets.NormalizeAspect(3)==0 && Presets.NormalizeAspect(-1)==0);
+Test(Presets.Resolve(4,1,orig)!=Presets.Resolve(4,2,orig));
 System.Console.WriteLine($"{n} checks passed");

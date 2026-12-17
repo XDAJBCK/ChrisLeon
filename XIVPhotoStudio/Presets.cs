@@ -8,6 +8,17 @@ internal static class Presets
         2 => (2560,1440), 4 => (3840,2160), 6 => (5760,3240), 8 => (7680,4320),
         _ => throw new System.ArgumentOutOfRangeException(nameof(mode))
     };
+    internal static int NormalizeAspect(int value)=>value is 1 or 2?value:0;
+    internal static (uint width,uint height) Resolve(int mode,int aspect,(uint w,uint h) original)
+    {
+        var size=Size(mode);
+        if(aspect==1)return (size.height/9*21,size.height);
+        if(aspect!=2)return size;
+        if(original.w==0 || original.h==0)return default;
+        // Round to the nearest even pixel without truncating fractional aspect ratios.
+        ulong width=((ulong)size.height*original.w+original.h)/(2UL*original.h)*2UL;
+        return width is >= 2 and <= 16384 ? ((uint)width,size.height) : default;
+    }
     internal static bool RestoreOnExit(bool previous,bool current,bool enabled,bool active)
         => previous && !current && enabled && active;
 }

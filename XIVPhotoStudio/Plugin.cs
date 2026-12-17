@@ -13,6 +13,7 @@ public sealed class PhotoSettings : Dalamud.Configuration.IPluginConfiguration
 {
     public int Version { get; set; } = 1;
     public int Selected { get; set; } = 1;
+    public int Aspect { get; set; }
     public bool RestoreOnExit { get; set; } = true;
 }
 
@@ -32,6 +33,12 @@ public sealed partial class Plugin : IDalamudPlugin
     }
     private static (uint w,uint h) ClientSize(nint h) =>
         GetClientRect(h,out var r) && r.Right>0 && r.Bottom>0 ? ((uint)r.Right,(uint)r.Bottom) : default;
+    private static readonly string[] AspectLabels=["16:9","21:9","自動偵測"];
+    private (uint w,uint h) originalAspect;
+    private (uint width,uint height) requested;
+    private (uint w,uint h) AspectSource() =>
+        Active || pending!=0 || restoreUntil!=0 ? originalAspect :
+        Screen()==1 ? Output() : ClientSize(pi.UiBuilder.WindowHandlePtr);
     private bool wasGpose;
     private readonly PhotoSettings settings;
     private bool stable;
@@ -63,6 +70,7 @@ public sealed partial class Plugin : IDalamudPlugin
         try{settings=pi.GetPluginConfig() as PhotoSettings ?? new PhotoSettings();}
         catch{settings=new PhotoSettings();}
         settings.Selected=Presets.Normalize(settings.Selected);
+        settings.Aspect=Presets.NormalizeAspect(settings.Aspect);
         pi.UiBuilder.DisableGposeUiHide=true;
         this.pi=pi; this.commands=commands; this.framework=framework;
         commands.AddHandler("/photostudio",new CommandInfo(OnCommand){HelpMessage="開啟拍照面板。2k / 4k / 6k / 8k 選擇解像度，restore 還原"});
@@ -73,6 +81,7 @@ public sealed partial class Plugin : IDalamudPlugin
     {
         switch(args.Trim().ToLowerInvariant()){
             case "2k": case "4k": case "6k": case "8k":
+                if(pending!=0||checking||transition.Busy||restoreUntil!=0){open=true;break;}
                 Select(args.Trim()[0]-'0');open=true;break;
             case "restore": case "reset": case "1": Request(1); break;
             default: open=!open; break;
@@ -114,16 +123,25 @@ public sealed partial class Plugin : IDalamudPlugin
             }
             ImGui.TextColored(client.IsGPosing?bright:Glass.Light,client.IsGPosing?"●  GPOSE":"一般模式");
             ImGui.SameLine();
-            if(currentMode!=0){
-                bool ok=stable && resize.Target==(w,h);
+            int selected=settings.Selected;
+            var preview=selected==1?default:Presets.Resolve(selected,settings.Aspect,AspectSource());
+            bool busy=pending!=0||checking||transition.Busy||restoreUntil!=0;
+            if(currentMode!=0 && !busy && preview!=resize.Target)
+                ImGui.TextColored(amber,"  新設定待套用");
+            else if(currentMode!=0){
+                bool ok=stable && resize.Target==(w,h) && ClientSize(hwnd)==resize.Target;
                 ImGui.TextColored(ok?bright:amber,ok?$"  {currentMode}K 輸出已穩定":checking?"  確認輸出中…":$"  未確認 {currentMode}K 輸出");
             }else ImGui.TextDisabled("  原生視窗");
             ImGui.Separator();
-            int selected=settings.Selected;
-            var target=selected==1?"原生":$"{Presets.Size(selected).width} × {Presets.Size(selected).height}";
-            Row("解像度",target);
-            bool busy=pending!=0||checking||transition.Busy;
+            var target=selected==1?"原生":preview==default?"請選固定比例":$"{preview.width} × {preview.height}";
+            Row("目標解像度",target);
             ImGui.BeginDisabled(busy||restoreFailed);
+            for(int i=0;i<AspectLabels.Length;i++){
+                if(i!=0)ImGui.SameLine();
+                if(Glass.Button(AspectLabels[i],MathF.Floor((width-16)/3),settings.Aspect==i,1.7f)){
+                    settings.Aspect=i;Save();
+                }
+            }
             foreach(int mode in Presets.Modes){
                 if(mode!=1)ImGui.SameLine();
                 if(Glass.Button(mode==1?"原生":$"{mode}K",MathF.Floor((width-24)/5),selected==mode))Select(mode);
@@ -139,7 +157,8 @@ public sealed partial class Plugin : IDalamudPlugin
                 ImGui.TextWrapped("請先關閉濾鏡。切換時可能短暫黑屏，離開 GPOSE 會自動還原。");
             }
             else if(screenMode==2)ImGui.TextDisabled("無邊框模式會同步遊戲輸出");
-            if(selected==8)ImGui.TextColored(amber,"8K 顯存負載高，建議先試 4K。");
+            if(selected!=1 && preview==default)ImGui.TextColored(amber,"無法使用此比例，請改用固定比例。");
+            else if(selected==8)ImGui.TextColored(amber,"8K 顯存負載高，建議先試 4K。");
             ImGui.Separator();
             Row("遊戲輸出",w==0?"未知":$"{w} × {h}");
             Row("場景高度",scene==0?"未知":$"{scene} px");
@@ -169,7 +188,7 @@ public sealed partial class Plugin : IDalamudPlugin
             ImGui.EndDisabled();
             ImGui.Separator();
             ImGui.TextWrapped(status.Replace("%","%%"));
-            ImGui.BeginDisabled(busy||restoreFailed||(selected!=1 && screenMode==1 && !allowSwitch));
+            ImGui.BeginDisabled(busy||restoreFailed||(selected!=1 && (preview==default || (screenMode==1 && !allowSwitch))));
             if(Glass.Button("套用解像度",width*.62f,true,2.25f))Request(settings.Selected);
             ImGui.EndDisabled();
             ImGui.SameLine();
@@ -184,9 +203,12 @@ public sealed partial class Plugin : IDalamudPlugin
     {
         if(disposed)return;
         if(target==1){pending=1;waitFrames=0;checking=false;return;}
-        if(pending!=0||checking||restoreFailed||transition.Busy)return;
+        if(pending!=0||checking||restoreFailed||transition.Busy||restoreUntil!=0)return;
         if(Screen()==1&&!allowSwitch){status="全螢幕模式請先改用普通視窗模式。";return;}
-        if(saved&&currentMode==target && Presets.Size(target)==resize.Target && Output()==resize.Target && ClientSize(hwnd)==resize.Target){
+        if(!Active)originalAspect=AspectSource();
+        requested=Presets.Resolve(target,settings.Aspect,originalAspect);
+        if(requested==default){status="無法使用此比例，請改用固定比例。";return;}
+        if(saved&&currentMode==target && requested==resize.Target && Output()==resize.Target && ClientSize(hwnd)==resize.Target){
             monitor.Start(Environment.TickCount64,resize.Target.width,resize.Target.height);
             stable=false;checking=true;status="正在確認輸出…";return;
         }
@@ -259,10 +281,12 @@ public sealed partial class Plugin : IDalamudPlugin
         uint screen=Screen();
         if(screen is not (0 or 2))throw new InvalidOperationException("請先確認遊戲視窗模式。");
         if(transition.Owned && screen!=0)throw new InvalidOperationException("顯示模式已變更。");
+        if(saved && borderless!=(screen==2))throw new InvalidOperationException("顯示模式已變更，請還原後再試。");
         if(!saved)borderless=screen==2;
         syncSent=false;
         resizeAt=Environment.TickCount64;
-        var size=Presets.Size(mode);
+        var size=requested;
+        if(size==default)throw new InvalidOperationException("目標尺寸無效。");
         nint h=pi.UiBuilder.WindowHandlePtr;
         if(h==0||!IsWindow(h)||IsIconic(h))throw new InvalidOperationException("遊戲視窗無法使用。");
         if(saved&&h!=hwnd)throw new InvalidOperationException("遊戲視窗已變更。");
@@ -301,8 +325,10 @@ public sealed partial class Plugin : IDalamudPlugin
         var placement=originalPlacement;
         if(!SetWindowPlacement(hwnd,ref placement))throw new InvalidOperationException("無法還原視窗位置。");
         if(borderless && Screen()==2){
-            var native=ClientSize(hwnd);
-            if(native!=default && Output()!=native)SyncBorderless(hwnd,native);
+            var native=originalAspect;
+            if(native==default || ClientSize(hwnd)!=native)
+                throw new InvalidOperationException("無邊框未還原至原本尺寸，請再按 F9。");
+            if(Output()!=native)SyncBorderless(hwnd,native);
             if(!disposed){
                 restoreSize=native;
                 restoreUntil=Environment.TickCount64+5000;
