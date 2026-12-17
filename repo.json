@@ -35,22 +35,6 @@
     "LastUpdate": 1797513140
   },
   {
-    "Name": "XIV Photo Studio",
-    "InternalName": "XIVPhotoStudio",
-    "Author": "ChrisLeon",
-    "AssemblyVersion": "1.5.0.0",
-    "DalamudApiLevel": 15,
-    "ApplicableVersion": "any",
-    "Punchline": "原生、2K、4K、6K、8K",
-    "Description": "GPOSE 拍照解像度設定，支援 F9 還原及實驗性 Aurora Shade 相容模式。 /photostudio",
-    "RepoUrl": "https://github.com/XDAJBCK/ChrisLeon",
-    "IconUrl": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/icons/XIVPhotoStudio.png",
-    "DownloadLinkInstall": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/XIVPhotoStudio/releases/XIVPhotoStudio-1.5.0.0.zip",
-    "DownloadLinkUpdate": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/XIVPhotoStudio/releases/XIVPhotoStudio-1.5.0.0.zip",
-    "DownloadLinkTesting": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/XIVPhotoStudio/releases/XIVPhotoStudio-1.5.0.0.zip",
-    "LastUpdate": 1797519947
-  },
-  {
     "Name": "Lila Bloom",
     "Author": "ChrisLeon",
     "InternalName": "VoteNote",
@@ -65,5 +49,21 @@
     "DownloadLinkTesting": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/LilaBloom/releases/LilaBloom-1.1.0.3.zip",
     "LastUpdate": 1797525046,
     "IconUrl": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/icons/LilaBloom-yellow.png"
+  },
+  {
+    "Name": "XIV Photo Studio",
+    "InternalName": "XIVPhotoStudio",
+    "Author": "ChrisLeon",
+    "AssemblyVersion": "1.5.0.1",
+    "DalamudApiLevel": 15,
+    "ApplicableVersion": "any",
+    "Punchline": "原生、2K、4K、6K、8K",
+    "Description": "GPOSE 拍照解像度設定，支援 F9 還原及實驗性 Aurora Shade 相容模式。 /photostudio",
+    "RepoUrl": "https://github.com/XDAJBCK/ChrisLeon",
+    "IconUrl": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/icons/XIVPhotoStudio.png",
+    "DownloadLinkInstall": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/XIVPhotoStudio/releases/XIVPhotoStudio-1.5.0.1.zip",
+    "DownloadLinkUpdate": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/XIVPhotoStudio/releases/XIVPhotoStudio-1.5.0.1.zip",
+    "DownloadLinkTesting": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/XIVPhotoStudio/releases/XIVPhotoStudio-1.5.0.1.zip",
+    "LastUpdate": 1797536607
   }
 ]
