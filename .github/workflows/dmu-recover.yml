@@ -1,9 +1,6 @@
 name: Recover CL Tools source
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - '.github/workflows/dmu-recover.yml'
 permissions:
   contents: write
 jobs:
