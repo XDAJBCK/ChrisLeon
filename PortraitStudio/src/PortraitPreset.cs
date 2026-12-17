@@ -34,6 +34,32 @@ public sealed record PortraitPreset
     public ushort BannerFrame;
     public ushort BannerDecoration;
 
+    internal static PortraitPreset FromSaved(in BannerModuleEntry banner) => new()
+    {
+        CameraPosition=banner.CameraPosition,
+        CameraTarget=banner.CameraTarget,
+        ImageRotation=banner.ImageRotation,
+        CameraZoom=banner.CameraZoom,
+        BannerTimeline=banner.BannerTimeline,
+        AnimationProgress=banner.AnimationProgress,
+        Expression=banner.Expression,
+        HeadDirection=banner.HeadDirection,
+        EyeDirection=banner.EyeDirection,
+        DirectionalLightingColorRed=banner.DirectionalLightingColorRed,
+        DirectionalLightingColorGreen=banner.DirectionalLightingColorGreen,
+        DirectionalLightingColorBlue=banner.DirectionalLightingColorBlue,
+        DirectionalLightingBrightness=banner.DirectionalLightingBrightness,
+        DirectionalLightingVerticalAngle=banner.DirectionalLightingVerticalAngle,
+        DirectionalLightingHorizontalAngle=banner.DirectionalLightingHorizontalAngle,
+        AmbientLightingColorRed=banner.AmbientLightingColorRed,
+        AmbientLightingColorGreen=banner.AmbientLightingColorGreen,
+        AmbientLightingColorBlue=banner.AmbientLightingColorBlue,
+        AmbientLightingBrightness=banner.AmbientLightingBrightness,
+        BannerBg=banner.BannerBg,
+        BannerFrame=banner.BannerFrame,
+        BannerDecoration=banner.BannerDecoration,
+    };
+
     public unsafe bool ReadExportedPortraitData(ExportedPortraitData* portraitData)
     {
         if (portraitData == null)
