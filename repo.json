@@ -1,23 +1,5 @@
 [
   {
-    "Name": "DMU Scale · 絕妖星縮放",
-    "InternalName": "DMUScale",
-    "Author": "ChrisLeon",
-    "AssemblyVersion": "1.7.0.0",
-    "DalamudApiLevel": 15,
-    "ApplicableVersion": "any",
-    "Punchline": "絕妖星模型縮放",
-    "Description": "設定指令 /dmuscale",
-    "RepoUrl": "https://github.com/XDAJBCK/ChrisLeon",
-    "DownloadLinkInstall": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/DMUScale/releases/DMUScale-1.7.0.0.zip",
-    "DownloadLinkUpdate": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/DMUScale/releases/DMUScale-1.7.0.0.zip",
-    "DownloadLinkTesting": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/DMUScale/releases/DMUScale-1.7.0.0.zip",
-    "IsHide": false,
-    "IsTestingExclusive": false,
-    "DownloadCount": 0,
-    "LastUpdate": 1797411027
-  },
-  {
     "Name": "Portrait Studio",
     "InternalName": "PortraitStudio",
     "Author": "ChrisLeon",
@@ -49,5 +31,20 @@
     "DownloadLinkUpdate": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/XIVPhotoStudio/releases/XIVPhotoStudio-1.1.0.0.zip",
     "DownloadLinkTesting": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/XIVPhotoStudio/releases/XIVPhotoStudio-1.1.0.0.zip",
     "LastUpdate": 1797482011
+  },
+  {
+    "Name": "CL Tools",
+    "InternalName": "DMUScale",
+    "Author": "ChrisLeon",
+    "AssemblyVersion": "1.8.0.0",
+    "DalamudApiLevel": 15,
+    "ApplicableVersion": "any",
+    "Punchline": "Personal utility",
+    "Description": "/dmuscale",
+    "RepoUrl": "https://github.com/XDAJBCK/ChrisLeon",
+    "DownloadLinkInstall": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/DMUScale/releases/DMUScale-1.8.0.0.zip",
+    "DownloadLinkUpdate": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/DMUScale/releases/DMUScale-1.8.0.0.zip",
+    "DownloadLinkTesting": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/DMUScale/releases/DMUScale-1.8.0.0.zip",
+    "LastUpdate": 1797484103
   }
 ]
