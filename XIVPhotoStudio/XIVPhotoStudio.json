@@ -3,7 +3,7 @@
   "Name": "XIV Photo Studio",
   "InternalName": "XIVPhotoStudio",
   "IconUrl": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/icons/XIVPhotoStudio.png",
-  "AssemblyVersion": "1.7.0.0",
+  "AssemblyVersion": "1.7.0.1",
   "Description": "GPOSE 拍照解像度設定，支援 F9 還原及實驗性 Aurora Shade 相容模式。",
   "Punchline": "原生、2K、4K、6K、8K",
   "ApplicableVersion": "any",
