@@ -13,6 +13,7 @@ public sealed class PhotoSettings : Dalamud.Configuration.IPluginConfiguration
 {
     public int Version { get; set; } = 1;
     public int Selected { get; set; } = 1;
+    public bool KeepAspect { get; set; }
     public bool RestoreOnExit { get; set; } = true;
 }
 
@@ -22,6 +23,19 @@ public sealed class Plugin : IDalamudPlugin
     private readonly ICommandManager commands;
     private readonly IFramework framework;
     private readonly IClientState client;
+    private readonly IGameConfig config;
+    private readonly ResizeCheck resize=new();
+    private (uint w,uint h) native;
+    private int outerWidth,outerHeight;
+    private uint Screen(){
+        try{if(config.TryGet(Dalamud.Game.Config.SystemConfigOption.ScreenMode,out uint mode))return mode;}
+        catch{}
+        return uint.MaxValue;
+    }
+    private static (uint w,uint h) ClientSize(nint h) =>
+        GetClientRect(h,out var r) && r.Right>0 && r.Bottom>0 ? ((uint)r.Right,(uint)r.Bottom) : default;
+    private (uint width,uint height) Target(int mode) =>
+        ResizeCheck.Size(mode,settings.KeepAspect,saved?native:ClientSize(pi.UiBuilder.WindowHandlePtr));
     private bool wasGpose;
     private readonly PhotoSettings settings;
     private bool stable;
@@ -47,9 +61,9 @@ public sealed class Plugin : IDalamudPlugin
     private const int GWL_STYLE=-16, GWL_EXSTYLE=-20, VK_F9=0x78;
     private const long WS_CAPTION=0x00C00000L, WS_OVERLAPPEDWINDOW=0x00CF0000L, WS_POPUP=0x80000000L, WS_MAXIMIZE=0x01000000L, WS_MINIMIZE=0x20000000L;
     private const uint SWP_FLAGS=0x0034;
-    public Plugin(IDalamudPluginInterface pi, ICommandManager commands, IFramework framework, IClientState client, ITextureProvider textures)
+    public Plugin(IDalamudPluginInterface pi, ICommandManager commands, IFramework framework, IClientState client, ITextureProvider textures, IGameConfig config)
     {
-        this.client=client; this.textures=textures;
+        this.config=config; this.client=client; this.textures=textures;
         try{settings=pi.GetPluginConfig() as PhotoSettings ?? new PhotoSettings();}
         catch{settings=new PhotoSettings();}
         settings.Selected=Presets.Normalize(settings.Selected);
@@ -105,12 +119,12 @@ public sealed class Plugin : IDalamudPlugin
             ImGui.TextColored(client.IsGPosing?bright:Glass.Light,client.IsGPosing?"●  GPOSE":"一般模式");
             ImGui.SameLine();
             if(currentMode!=0){
-                bool ok=stable && Presets.Size(currentMode)==(w,h);
+                bool ok=stable && resize.Target==(w,h);
                 ImGui.TextColored(ok?bright:amber,ok?$"  {currentMode}K 輸出已穩定":checking?"  確認輸出中…":$"  未確認 {currentMode}K 輸出");
             }else ImGui.TextDisabled("  原生視窗");
             ImGui.Separator();
             int selected=settings.Selected;
-            var target=selected==1?"原生":$"{Presets.Size(selected).width} × {Presets.Size(selected).height}";
+            var target=selected==1?"原生":$"{Target(selected).width} × {Target(selected).height}";
             Row("解像度",target);
             bool busy=pending!=0||checking;
             ImGui.BeginDisabled(busy||restoreFailed);
@@ -119,13 +133,18 @@ public sealed class Plugin : IDalamudPlugin
                 if(Glass.Button(mode==1?"原生":$"{mode}K",MathF.Floor((width-24)/5),selected==mode))Select(mode);
             }
             ImGui.EndDisabled();
+            ImGui.BeginDisabled(busy||restoreFailed);
+            bool keep=settings.KeepAspect;
+            if(ImGui.Checkbox("跟原生比例（固定寬度）",ref keep)){settings.KeepAspect=keep;Save();}
+            ImGui.EndDisabled();
+            Row("顯示模式",Screen() switch {0=>"普通視窗",1=>"全螢幕",2=>"無邊框視窗",_=>"未知"});
             if(selected==8)ImGui.TextColored(amber,"8K 顯存負載高，建議先試 4K。");
             ImGui.Separator();
             Row("遊戲輸出",w==0?"未知":$"{w} × {h}");
             Row("場景高度",scene==0?"未知":$"{scene} px");
             if(GetClientRect(pi.UiBuilder.WindowHandlePtr,out var rect))
                 Row("視窗大小",$"{rect.Right-rect.Left} × {rect.Bottom-rect.Top}");
-            if(scene>0&&scene<h)ImGui.TextColored(amber,"場景高度偏低，請檢查動態解像度。");
+            if(ResizeCheck.LowScene(scene,h))ImGui.TextColored(amber,"場景高度偏低，請檢查渲染比例。");
             ImGui.Separator();
             if(ImGui.Selectable(details?"Aurora Shade   相容模式（實驗）   −":"Aurora Shade   相容模式（實驗）   +",details))details=!details;
             if(details){
@@ -162,8 +181,9 @@ public sealed class Plugin : IDalamudPlugin
         if(disposed)return;
         if(target==1){pending=1;waitFrames=0;checking=false;return;}
         if(pending!=0||checking||restoreFailed)return;
-        if(saved&&currentMode==target && Output()==Presets.Size(target)){
-            monitor.Start(Environment.TickCount64,Presets.Size(target).width,Presets.Size(target).height);
+        if(Screen()==1){status="全螢幕模式請先改用普通視窗模式。";return;}
+        if(saved&&currentMode==target && Target(target)==resize.Target && Output()==resize.Target && ClientSize(hwnd)==resize.Target){
+            monitor.Start(Environment.TickCount64,resize.Target.width,resize.Target.height);
             stable=false;checking=true;status="正在確認輸出…";return;
         }
         shader=DetectExternalShader();
@@ -192,13 +212,25 @@ public sealed class Plugin : IDalamudPlugin
             }
             if(checking){
                 var (w,h)=Output();
-                var state=monitor.Check(Environment.TickCount64,w,h);
+                var now=Environment.TickCount64;
+                var actual=ClientSize(hwnd);
+                if(hwnd==pi.UiBuilder.WindowHandlePtr && !IsIconic(hwnd) && GetForegroundWindow()==hwnd &&
+                    resize.Retry(now,actual,(w,h),Screen())){
+                    // One fallback without WM_WINDOWPOSCHANGING, only for a rejected size.
+                    const uint SWP_NOSENDCHANGING=0x0400;
+                    if(!SetWindowPos(hwnd,0,originalRect.Left,originalRect.Top,outerWidth,outerHeight,SWP_FLAGS|SWP_NOSENDCHANGING))
+                        throw new InvalidOperationException("視窗重試失敗。");
+                    actual=ClientSize(hwnd);
+                    resize.Retry(now,actual,(w,h),uint.MaxValue);
+                    status="已重試一次，正在確認輸出…";
+                }
+                var state=actual==resize.Target?monitor.Check(now,w,h):monitor.Check(now,0,0);
                 if(state!=OutputMonitor.Result.Waiting){
                     checking=false;
                     stable=state==OutputMonitor.Result.Stable;
                     status=stable?
                         "拍照前請確認輸出尺寸及濾鏡效果。":
-                        "輸出未穩定，可按 F9 還原。";
+                        resize.Failure(actual,(w,h));
                 }
             }
         }catch(Exception ex){
@@ -210,11 +242,14 @@ public sealed class Plugin : IDalamudPlugin
     }
     private void Apply(int mode)
     {
-        var size=Presets.Size(mode);
+        if(Screen()==1)throw new InvalidOperationException("請先改用普通視窗模式。");
+        var size=Target(mode);
         nint h=pi.UiBuilder.WindowHandlePtr;
         if(h==0||!IsWindow(h)||IsIconic(h))throw new InvalidOperationException("遊戲視窗無法使用。");
         if(saved&&h!=hwnd)throw new InvalidOperationException("遊戲視窗已變更。");
         if(!saved){
+            native=ClientSize(h);
+            if(native==default)throw new InvalidOperationException("無法確認原本的視窗尺寸。");
             var placement=new WINDOWPLACEMENT{Length=(uint)Marshal.SizeOf<WINDOWPLACEMENT>()};
             if(!GetWindowPlacement(h,ref placement)||!GetWindowRect(h,out originalRect))throw new InvalidOperationException("無法儲存原本的視窗。");
             originalStyle=ReadStyle(h,GWL_STYLE);originalExStyle=ReadStyle(h,GWL_EXSTYLE);
@@ -229,7 +264,9 @@ public sealed class Plugin : IDalamudPlugin
         var r=new RECT{Right=w,Bottom=height};
         uint dpi=GetDpiForWindow(h);
         if(dpi==0||!AdjustWindowRectExForDpi(ref r,unchecked((uint)target),GetMenu(h)!=0,unchecked((uint)ReadStyle(h,GWL_EXSTYLE).ToInt64()),dpi))throw new InvalidOperationException("無法計算視窗大小。");
-        if(!SetWindowPos(h,0,originalRect.Left,originalRect.Top,r.Right-r.Left,r.Bottom-r.Top,SWP_FLAGS))throw new InvalidOperationException("切換失敗。");
+        outerWidth=r.Right-r.Left;outerHeight=r.Bottom-r.Top;
+        if(!SetWindowPos(h,0,originalRect.Left,originalRect.Top,outerWidth,outerHeight,SWP_FLAGS))throw new InvalidOperationException("切換失敗。");
+        resize.Start(Environment.TickCount64,size,ClientSize(h));
         currentMode=mode;stable=false;
         monitor.Start(Environment.TickCount64,(uint)w,(uint)height);
         checking=true;status="等待輸出穩定…";
