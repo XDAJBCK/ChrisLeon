@@ -1,9 +1,6 @@
 name: Recover Portrait Studio source
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - '.github/workflows/portrait-recover.yml'
 permissions:
   contents: write
 jobs:
@@ -18,7 +15,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          Expand-Archive PortraitStudio-1.4.3.0.zip -DestinationPath original
+          Expand-Archive PortraitStudio/releases/PortraitStudio-1.4.3.0.zip -DestinationPath original
           dotnet tool install --tool-path tools ilspycmd
           if ($LASTEXITCODE -ne 0) { throw 'ILSpy installation failed' }
           Invoke-WebRequest https://goatcorp.github.io/dalamud-distrib/latest.zip -OutFile dalamud.zip

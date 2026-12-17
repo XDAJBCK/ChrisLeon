@@ -9,9 +9,9 @@
     "Punchline": "絕妖星模型縮放",
     "Description": "設定指令 /dmuscale",
     "RepoUrl": "https://github.com/XDAJBCK/ChrisLeon",
-    "DownloadLinkInstall": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/DMUScale-1.7.0.0.zip",
-    "DownloadLinkUpdate": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/DMUScale-1.7.0.0.zip",
-    "DownloadLinkTesting": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/DMUScale-1.7.0.0.zip",
+    "DownloadLinkInstall": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/DMUScale/releases/DMUScale-1.7.0.0.zip",
+    "DownloadLinkUpdate": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/DMUScale/releases/DMUScale-1.7.0.0.zip",
+    "DownloadLinkTesting": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/DMUScale/releases/DMUScale-1.7.0.0.zip",
     "IsHide": false,
     "IsTestingExclusive": false,
     "DownloadCount": 0,
@@ -30,9 +30,9 @@
     "Tags": [
       "portrait"
     ],
-    "DownloadLinkInstall": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/PortraitStudio-1.4.3.0.zip",
-    "DownloadLinkUpdate": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/PortraitStudio-1.4.3.0.zip",
-    "DownloadLinkTesting": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/PortraitStudio-1.4.3.0.zip",
+    "DownloadLinkInstall": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/PortraitStudio/releases/PortraitStudio-1.4.3.0.zip",
+    "DownloadLinkUpdate": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/PortraitStudio/releases/PortraitStudio-1.4.3.0.zip",
+    "DownloadLinkTesting": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/PortraitStudio/releases/PortraitStudio-1.4.3.0.zip",
     "LastUpdate": 1797438229
   },
   {
@@ -45,9 +45,9 @@
     "Punchline": "4K / 8K / Restore",
     "Description": "4K/8K window presets; experimental shader compatibility. /photostudio",
     "RepoUrl": "https://github.com/XDAJBCK/ChrisLeon",
-    "DownloadLinkInstall": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/XIVPhotoStudio-1.1.0.0.zip",
-    "DownloadLinkUpdate": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/XIVPhotoStudio-1.1.0.0.zip",
-    "DownloadLinkTesting": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/XIVPhotoStudio-1.1.0.0.zip",
+    "DownloadLinkInstall": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/XIVPhotoStudio/releases/XIVPhotoStudio-1.1.0.0.zip",
+    "DownloadLinkUpdate": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/XIVPhotoStudio/releases/XIVPhotoStudio-1.1.0.0.zip",
+    "DownloadLinkTesting": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/XIVPhotoStudio/releases/XIVPhotoStudio-1.1.0.0.zip",
     "LastUpdate": 1797482011
   }
 ]
