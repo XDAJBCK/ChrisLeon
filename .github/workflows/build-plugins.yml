@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths:
       - 'plugin-source-import.zip'
-      - 'DMUScale/source/**'
+      - 'CLTool/source/**'
       - 'PortraitStudio/src/**'
       - 'PortraitStudio/tests/**'
       - 'PortraitStudio/PortraitStudio.json'
@@ -33,11 +33,11 @@ jobs:
           Expand-Archive plugin-source-import.zip "$env:RUNNER_TEMP/plugin-source-import" -Force
           $src = "$env:RUNNER_TEMP/plugin-source-import"
           if (!(Test-Path "$src/DMUScale/source/DMUScale.csproj") -or !(Test-Path "$src/PortraitStudio/src/PortraitStudio.csproj")) { throw 'Source project missing' }
-          Copy-Item "$src/DMUScale/source" DMUScale -Recurse -Force
+          Copy-Item "$src/DMUScale/source" CLTool -Recurse -Force
           Copy-Item "$src/PortraitStudio/*" PortraitStudio -Recurse -Force
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -- DMUScale/source PortraitStudio
+          git add -- CLTool/source PortraitStudio
           git rm -- plugin-source-import.zip
           git commit -m 'Import complete plugin source projects'
           if ($LASTEXITCODE -ne 0) { throw 'Source import commit failed' }
@@ -64,16 +64,16 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $out = "$env:RUNNER_TEMP/cl-build"
-          dotnet build DMUScale/source/DMUScale.csproj -c Release -p:Platform=x64 -o $out
+          dotnet build CLTool/source/DMUScale.csproj -c Release -p:Platform=x64 -o $out
           if ($LASTEXITCODE -ne 0) { throw 'CL Tools build failed' }
-          $manifest = Get-Content DMUScale/source/DMUScale.json -Raw | ConvertFrom-Json
+          $manifest = Get-Content CLTool/source/DMUScale.json -Raw | ConvertFrom-Json
           $assembly = [Reflection.AssemblyName]::GetAssemblyName("$out/DMUScale.dll")
           if ($assembly.Version.ToString() -ne $manifest.AssemblyVersion) { throw 'Version mismatch' }
           $pkg = "$env:RUNNER_TEMP/cl-package"
           New-Item -ItemType Directory -Force $pkg | Out-Null
           Copy-Item "$out/DMUScale.dll" $pkg
           if (Test-Path "$out/DMUScale.deps.json") { Copy-Item "$out/DMUScale.deps.json" $pkg }
-          Copy-Item DMUScale/source/DMUScale.json,DMUScale/source/NOTICE.txt $pkg
+          Copy-Item CLTool/source/DMUScale.json,CLTool/source/NOTICE.txt $pkg
           New-Item -ItemType Directory -Force artifacts | Out-Null
           Compress-Archive "$pkg/*" "artifacts/DMUScale-$($manifest.AssemblyVersion).zip" -Force
       - name: Build Portrait Studio
@@ -119,13 +119,13 @@ jobs:
           git pull --ff-only origin main
           if ($LASTEXITCODE -ne 0) { throw 'Main changed; refusing to publish' }
           $entries = @(Get-Content repo.json -Raw | ConvertFrom-Json)
-          foreach ($plugin in @(@{Id='DMUScale';Manifest='DMUScale/source/DMUScale.json';Result=$env:CL_RESULT},@{Id='PortraitStudio';Manifest='PortraitStudio/PortraitStudio.json';Result=$env:PORTRAIT_RESULT})) {
+          foreach ($plugin in @(@{Id='DMUScale';Folder='CLTool';Manifest='CLTool/source/DMUScale.json';Result=$env:CL_RESULT},@{Id='PortraitStudio';Folder='PortraitStudio';Manifest='PortraitStudio/PortraitStudio.json';Result=$env:PORTRAIT_RESULT})) {
             if ($plugin.Result -ne 'success') { continue }
             $m = Get-Content $plugin.Manifest -Raw | ConvertFrom-Json
             $old = $entries | Where-Object { $_.InternalName -eq $plugin.Id } | Select-Object -First 1
             if ($old -and [version]$m.AssemblyVersion -le [version]$old.AssemblyVersion) { Write-Host "Skipping already published version of $($plugin.Id)"; continue }
             $name = "$($plugin.Id)-$($m.AssemblyVersion).zip"
-            $dest = "$($plugin.Id)/releases/$name"
+            $dest = "$($plugin.Folder)/releases/$name"
             if (!(Test-Path "artifacts/$name")) { throw "Missing validated package $name" }
             Copy-Item "artifacts/$name" $dest -Force
             $url = "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/$dest"

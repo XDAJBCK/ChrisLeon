@@ -17,7 +17,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          Expand-Archive DMUScale/releases/DMUScale-1.7.0.0.zip original
+          Expand-Archive CLTool/releases/DMUScale-1.7.0.0.zip original
           $inputDll = Get-ChildItem original -Recurse -Filter DMUScale.dll | Select-Object -First 1
           if (!$inputDll) { throw 'DMUScale.dll not found' }
           dotnet new tool-manifest
@@ -32,7 +32,7 @@ jobs:
             $target = Join-Path $inputDll.Directory.FullName $_.Name
             if (!(Test-Path $target)) { Copy-Item $_.FullName $target }
           }
-          $out = Join-Path $PWD 'DMUScale/source'
+          $out = Join-Path $PWD 'CLTool/source'
           New-Item -ItemType Directory -Force $out | Out-Null
           dotnet tool run ilspycmd -- -p -o $out -r $inputDll.Directory.FullName $inputDll.FullName
           if ($LASTEXITCODE -ne 0) { throw 'Decompilation failed' }
@@ -51,7 +51,7 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -- DMUScale/source
+          git add -- CLTool/source
           git diff --cached --quiet
           if ($LASTEXITCODE -ne 0) {
             git commit -m 'Recover CL Tools source from existing package'
@@ -62,5 +62,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: CL-Tools-recovered-source
-          path: DMUScale/source/
+          path: CLTool/source/
           retention-days: 7
