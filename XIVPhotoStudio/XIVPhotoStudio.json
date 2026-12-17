@@ -2,9 +2,9 @@
   "Author": "ChrisLeon",
   "Name": "XIV Photo Studio",
   "InternalName": "XIVPhotoStudio",
-  "AssemblyVersion": "1.2.1.0",
-  "Description": "4K/8K window presets; experimental Aurora Shade compatibility.",
-  "Punchline": "4K / 8K / Restore",
+  "AssemblyVersion": "1.3.0.0",
+  "Description": "GPOSE 拍照解像度設定，支援 F9 還原及實驗性 Aurora Shade 相容模式。",
+  "Punchline": "原生、2K、4K、6K、8K",
   "ApplicableVersion": "any",
   "DalamudApiLevel": 15,
   "Tags": [

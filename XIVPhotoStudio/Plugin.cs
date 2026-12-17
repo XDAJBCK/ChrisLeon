@@ -8,6 +8,14 @@ using Dalamud.Plugin;
 using Dalamud.Plugin.Services;
 
 namespace XIVPhotoStudio;
+[Serializable]
+public sealed class PhotoSettings : Dalamud.Configuration.IPluginConfiguration
+{
+    public int Version { get; set; } = 1;
+    public int Selected { get; set; } = 1;
+    public bool RestoreOnExit { get; set; } = true;
+}
+
 public sealed class Plugin : IDalamudPlugin
 {
     private readonly IDalamudPluginInterface pi;
@@ -15,6 +23,16 @@ public sealed class Plugin : IDalamudPlugin
     private readonly IFramework framework;
     private readonly IClientState client;
     private bool wasGpose;
+    private readonly PhotoSettings settings;
+    private bool stable;
+    private void Save(){
+        try{pi.SavePluginConfig(settings);}
+        catch{status="無法儲存偏好設定，本次仍可使用。";}
+    }
+    private void Select(int mode){
+        settings.Selected=Presets.Normalize(mode);
+        Save();
+    }
     private bool open, disposed, saved, f9WasDown, restoreFailed;
     private int pending, waitFrames, currentMode;
     private bool checking;
@@ -22,27 +40,30 @@ public sealed class Plugin : IDalamudPlugin
     private WINDOWPLACEMENT originalPlacement;
     private RECT originalRect;
     private nint originalStyle, originalExStyle;
-    private string shader = "Not identified";
+    private string shader = "未識別";
     private bool hiddenForPhoto;
     private readonly OutputMonitor monitor = new();
-    private string status = "Ready. Disable dynamic resolution in game settings.";
+    private string status = "選擇解像度後按「套用解像度」生效。";
     private const int GWL_STYLE=-16, GWL_EXSTYLE=-20, VK_F9=0x78;
     private const long WS_CAPTION=0x00C00000L, WS_OVERLAPPEDWINDOW=0x00CF0000L, WS_POPUP=0x80000000L, WS_MAXIMIZE=0x01000000L, WS_MINIMIZE=0x20000000L;
     private const uint SWP_FLAGS=0x0034;
     public Plugin(IDalamudPluginInterface pi, ICommandManager commands, IFramework framework, IClientState client)
     {
         this.client=client;
+        try{settings=pi.GetPluginConfig() as PhotoSettings ?? new PhotoSettings();}
+        catch{settings=new PhotoSettings();}
+        settings.Selected=Presets.Normalize(settings.Selected);
         pi.UiBuilder.DisableGposeUiHide=true;
         this.pi=pi; this.commands=commands; this.framework=framework;
-        commands.AddHandler("/photostudio",new CommandInfo(OnCommand){HelpMessage="Open Photo Studio; 4k, 8k, restore"});
+        commands.AddHandler("/photostudio",new CommandInfo(OnCommand){HelpMessage="開啟拍照面板。2k / 4k / 6k / 8k 選擇解像度，restore 還原"});
         pi.UiBuilder.Draw+=Draw; pi.UiBuilder.OpenMainUi+=Open; framework.Update+=Update;
     }
     private void Open()=>open=true;
     private void OnCommand(string command,string args)
     {
         switch(args.Trim().ToLowerInvariant()){
-            case "4k": Request(4); break;
-            case "8k": Request(8); break;
+            case "2k": case "4k": case "6k": case "8k":
+                Select(args.Trim()[0]-'0');open=true;break;
             case "restore": case "reset": case "1": Request(1); break;
             default: open=!open; break;
         }
@@ -63,34 +84,50 @@ public sealed class Plugin : IDalamudPlugin
     {
         if(!open)return;
         if(ImGui.Begin("XIV Photo Studio",ref open,ImGuiWindowFlags.AlwaysAutoResize)){
-            ImGui.TextUnformatted(client.IsGPosing?"GPOSE":"Normal");
-            if(GetClientRect(pi.UiBuilder.WindowHandlePtr,out var rect))
-                ImGui.TextUnformatted($"Window: {rect.Right-rect.Left} x {rect.Bottom-rect.Top}");
+            ImGui.TextUnformatted(client.IsGPosing?"GPOSE  ·  拍照模式":"一般模式");
             var (w,h)=Output();
             var scene=SceneHeight();
-            ImGui.TextUnformatted(scene==0?"Scene height: unavailable":$"Scene height: {scene} px");
-            if(scene>0 && scene<h) ImGui.TextUnformatted("Scene rendered below output height.");
-            ImGui.TextUnformatted(w==0?"Output: unavailable":$"Output: {w} x {h}");
+            ImGui.TextUnformatted(w==0?"遊戲輸出  未知":$"遊戲輸出  {w} x {h}");
+            if(GetClientRect(pi.UiBuilder.WindowHandlePtr,out var rect))
+                ImGui.TextUnformatted($"視窗大小  {rect.Right-rect.Left} x {rect.Bottom-rect.Top}");
+            ImGui.TextUnformatted(scene==0?"場景高度  未知":$"場景高度  {scene} px");
+            var amber=new Vector4(1,.76f,.38f,1);
+            if(scene>0 && scene<h)ImGui.TextColored(amber,"場景高度低於輸出，請檢查動態解像度。");
             if(currentMode!=0){
-                bool ok=currentMode==8?w==7680&&h==4320:w==3840&&h==2160;
-                ImGui.TextColored(ok?new Vector4(.3f,1,.5f,1):new Vector4(1,.7f,.2f,1),
-                    ok?$"{currentMode}K output":checking?"Checking...":$"{currentMode}K not confirmed");
+                bool ok=stable && Presets.Size(currentMode)==(w,h);
+                ImGui.TextColored(ok?new Vector4(.3f,1,.5f,1):amber,
+                    ok?$"{currentMode}K 輸出已穩定":checking?"正在確認輸出…":$"未確認 {currentMode}K 輸出");
             }
+            ImGui.Separator();
             bool busy=pending!=0||checking;
             ImGui.BeginDisabled(busy||restoreFailed);
-            if(ImGui.Button("4K",new Vector2(100,30)))Request(4);
-            ImGui.SameLine();
-            if(ImGui.Button("8K",new Vector2(100,30)))Request(8);
+            foreach(int mode in Presets.Modes){
+                if(mode!=1)ImGui.SameLine();
+                if(ImGui.RadioButton(mode==1?"原生":$"{mode}K",settings.Selected==mode))Select(mode);
+            }
+            int selected=settings.Selected;
+            if(selected==1)ImGui.TextUnformatted("原生  ·  使用遊戲原本的視窗大小");
+            else{
+                var size=Presets.Size(selected);
+                ImGui.TextUnformatted($"已選擇  {size.width} x {size.height}");
+            }
+            if(selected==8)ImGui.TextColored(amber,"8K 顯存負載高，建議先試 4K。");
+            if(ImGui.Button("套用解像度"))Request(selected);
             ImGui.EndDisabled();
             ImGui.SameLine();
-            ImGui.BeginDisabled(!saved);
-            if(ImGui.Button("Restore (F9)",new Vector2(120,30)))Request(1);
+            ImGui.BeginDisabled(!saved&&pending==0);
+            if(ImGui.Button("還原 (F9)"))Request(1);
             ImGui.EndDisabled();
+            bool auto=settings.RestoreOnExit;
+            if(ImGui.Checkbox("離開 GPOSE 時自動還原",ref auto)){
+                settings.RestoreOnExit=auto;Save();
+            }
             ImGui.TextWrapped(status);
-            ImGui.TextUnformatted("Aurora Shade compatibility mode: ON");
-            ImGui.TextUnformatted("Detected: "+shader);
-            ImGui.TextUnformatted("Check filters, then use the shader screenshot key.");
-            if(saved && ImGui.Button("Hide panel for photo (F9 restores)")){
+            ImGui.Separator();
+            ImGui.TextUnformatted("Aurora Shade 相容模式（實驗性）");
+            ImGui.TextUnformatted("偵測結果  "+shader);
+            ImGui.TextUnformatted("先關閉濾鏡，待輸出穩定後再開啟。");
+            if(ImGui.Button("隱藏面板拍照（F9 還原）")){
                 hiddenForPhoto=true;open=false;
             }
         }
@@ -101,20 +138,26 @@ public sealed class Plugin : IDalamudPlugin
         if(disposed)return;
         if(target==1){pending=1;waitFrames=0;checking=false;return;}
         if(pending!=0||checking||restoreFailed)return;
-        if(saved&&currentMode==target && Output()==(target==8?(7680u,4320u):(3840u,2160u)))return;
+        if(saved&&currentMode==target && Output()==Presets.Size(target)){
+            monitor.Start(Environment.TickCount64,Presets.Size(target).width,Presets.Size(target).height);
+            stable=false;checking=true;status="正在確認輸出…";return;
+        }
         shader=DetectExternalShader();
         pending=target;
         waitFrames=6;
-        status="Preparing resize...";
+        status="正在準備切換…";
     }
     private void Update(IFramework _)
     {
         if(disposed)return;
         bool gpose=client.IsGPosing;
         if(gpose&&!wasGpose){open=true;shader=DetectExternalShader();}
+        if(Presets.RestoreOnExit(wasGpose,gpose,settings.RestoreOnExit,saved||pending>1)){
+            hiddenForPhoto=false;Request(1);
+        }
         wasGpose=gpose;
         bool down=(GetAsyncKeyState(VK_F9)&0x8000)!=0;
-        if(down&&!f9WasDown&&(saved||pending!=0)&&GetForegroundWindow()==pi.UiBuilder.WindowHandlePtr)Request(1);
+        if(down&&!f9WasDown&&(saved||pending!=0||hiddenForPhoto)&&GetForegroundWindow()==pi.UiBuilder.WindowHandlePtr)Request(1);
         f9WasDown=down;
         try {
             if(pending!=0){
@@ -128,27 +171,28 @@ public sealed class Plugin : IDalamudPlugin
                 var state=monitor.Check(Environment.TickCount64,w,h);
                 if(state!=OutputMonitor.Result.Waiting){
                     checking=false;
-                    status=state==OutputMonitor.Result.Stable?
-                        "Check current output and filter preview before shooting.":
-                        "Output not stable at target. F9 restores.";
+                    stable=state==OutputMonitor.Result.Stable;
+                    status=stable?
+                        "拍照前請確認輸出尺寸及濾鏡效果。":
+                        "輸出未穩定，可按 F9 還原。";
                 }
             }
         }catch(Exception ex){
             pending=0;checking=false;
             string error=ex.Message;
-            if(saved){try{Restore();}catch(Exception rollback){restoreFailed=true;status=error+"; restore failed: "+rollback.Message;return;}}
+            if(saved){try{Restore();}catch(Exception rollback){restoreFailed=true;status=error+"; 還原失敗："+rollback.Message;return;}}
             status=error;
         }
     }
     private void Apply(int mode)
     {
-        if(mode!=4&&mode!=8)throw new ArgumentException("Invalid mode.");
+        var size=Presets.Size(mode);
         nint h=pi.UiBuilder.WindowHandlePtr;
-        if(h==0||!IsWindow(h)||IsIconic(h))throw new InvalidOperationException("Game window unavailable.");
-        if(saved&&h!=hwnd)throw new InvalidOperationException("Game window changed.");
+        if(h==0||!IsWindow(h)||IsIconic(h))throw new InvalidOperationException("遊戲視窗無法使用。");
+        if(saved&&h!=hwnd)throw new InvalidOperationException("遊戲視窗已變更。");
         if(!saved){
             var placement=new WINDOWPLACEMENT{Length=(uint)Marshal.SizeOf<WINDOWPLACEMENT>()};
-            if(!GetWindowPlacement(h,ref placement)||!GetWindowRect(h,out originalRect))throw new InvalidOperationException("Cannot save original window.");
+            if(!GetWindowPlacement(h,ref placement)||!GetWindowRect(h,out originalRect))throw new InvalidOperationException("無法儲存原本的視窗。");
             originalStyle=ReadStyle(h,GWL_STYLE);originalExStyle=ReadStyle(h,GWL_EXSTYLE);
             originalPlacement=placement;hwnd=h;saved=true;
         }
@@ -157,36 +201,36 @@ public sealed class Plugin : IDalamudPlugin
         long style=ReadStyle(h,GWL_STYLE).ToInt64();
         long target=(style&~(WS_OVERLAPPEDWINDOW|WS_MAXIMIZE|WS_MINIMIZE))|WS_POPUP;
         if(target!=style)WriteStyle(h,GWL_STYLE,(nint)target);
-        int w=mode==4?3840:7680,height=mode==4?2160:4320;
+        int w=(int)size.width,height=(int)size.height;
         var r=new RECT{Right=w,Bottom=height};
         uint dpi=GetDpiForWindow(h);
-        if(dpi==0||!AdjustWindowRectExForDpi(ref r,unchecked((uint)target),GetMenu(h)!=0,unchecked((uint)ReadStyle(h,GWL_EXSTYLE).ToInt64()),dpi))throw new InvalidOperationException("Cannot calculate window size.");
-        if(!SetWindowPos(h,0,originalRect.Left,originalRect.Top,r.Right-r.Left,r.Bottom-r.Top,SWP_FLAGS))throw new InvalidOperationException("Resize failed.");
-        currentMode=mode;
+        if(dpi==0||!AdjustWindowRectExForDpi(ref r,unchecked((uint)target),GetMenu(h)!=0,unchecked((uint)ReadStyle(h,GWL_EXSTYLE).ToInt64()),dpi))throw new InvalidOperationException("無法計算視窗大小。");
+        if(!SetWindowPos(h,0,originalRect.Left,originalRect.Top,r.Right-r.Left,r.Bottom-r.Top,SWP_FLAGS))throw new InvalidOperationException("切換失敗。");
+        currentMode=mode;stable=false;
         monitor.Start(Environment.TickCount64,(uint)w,(uint)height);
-        checking=true;status="Waiting for stable output...";
+        checking=true;status="等待輸出穩定…";
     }
     private void Restore()
     {
         if(hiddenForPhoto){open=true;hiddenForPhoto=false;}
-        if(!saved){currentMode=0;restoreFailed=false;status="Already restored.";return;}
-        if(!IsWindow(hwnd))throw new InvalidOperationException("Original window no longer exists.");
+        if(!saved){currentMode=0;restoreFailed=false;status="已是原生大小。";return;}
+        if(!IsWindow(hwnd))throw new InvalidOperationException("原本的視窗已關閉。");
         WriteStyle(hwnd,GWL_STYLE,originalStyle);WriteStyle(hwnd,GWL_EXSTYLE,originalExStyle);
-        if(!SetWindowPos(hwnd,0,originalRect.Left,originalRect.Top,originalRect.Right-originalRect.Left,originalRect.Bottom-originalRect.Top,SWP_FLAGS))throw new InvalidOperationException("Cannot restore original bounds.");
+        if(!SetWindowPos(hwnd,0,originalRect.Left,originalRect.Top,originalRect.Right-originalRect.Left,originalRect.Bottom-originalRect.Top,SWP_FLAGS))throw new InvalidOperationException("無法還原視窗大小。");
         var placement=originalPlacement;
-        if(!SetWindowPlacement(hwnd,ref placement))throw new InvalidOperationException("Cannot restore original window placement.");
-        saved=false;restoreFailed=false;currentMode=0;checking=false;status="Original window restored.";
+        if(!SetWindowPlacement(hwnd,ref placement))throw new InvalidOperationException("無法還原視窗位置。");
+        saved=false;restoreFailed=false;currentMode=0;checking=false;status="已還原原本的視窗。";
     }
     private static nint ReadStyle(nint h,int index)
     {
         Marshal.SetLastPInvokeError(0);var value=GetWindowLongPtr(h,index);
-        if(value==0&&Marshal.GetLastPInvokeError()!=0)throw new InvalidOperationException("Cannot read window style.");
+        if(value==0&&Marshal.GetLastPInvokeError()!=0)throw new InvalidOperationException("無法讀取視窗樣式。");
         return value;
     }
     private static void WriteStyle(nint h,int index,nint value)
     {
         Marshal.SetLastPInvokeError(0);var previous=SetWindowLongPtr(h,index,value);
-        if(previous==0&&Marshal.GetLastPInvokeError()!=0)throw new InvalidOperationException("Cannot restore/change window style.");
+        if(previous==0&&Marshal.GetLastPInvokeError()!=0)throw new InvalidOperationException("無法變更視窗樣式。");
     }
     private static bool Aurora(string name) =>
         name.Replace(" ","").Replace("-","").Replace("_","").Contains("AuroraShade",StringComparison.OrdinalIgnoreCase);
@@ -194,19 +238,19 @@ public sealed class Plugin : IDalamudPlugin
     {
         try{
             foreach(var plugin in pi.InstalledPlugins)
-                if(plugin.IsLoaded&&(Aurora(plugin.Name)||Aurora(plugin.InternalName)))return "Aurora Shade plugin";
+                if(plugin.IsLoaded&&(Aurora(plugin.Name)||Aurora(plugin.InternalName)))return "Aurora Shade 插件";
         }catch{}
-        string result="Not identified (mode still active)";
+        string result="未識別（相容模式仍生效）";
         try{
             using var proc=Process.GetCurrentProcess();
             foreach(ProcessModule mod in proc.Modules){
                 string name=mod.ModuleName;
-                if(Aurora(name))return "Aurora Shade module";
-                if(name.Contains("ReShade",StringComparison.OrdinalIgnoreCase))result="ReShade module";
-                else if(result.StartsWith("Not") &&
+                if(Aurora(name))return "Aurora Shade 模組";
+                if(name.Contains("ReShade",StringComparison.OrdinalIgnoreCase))result="ReShade 模組";
+                else if(result.StartsWith("未識別") &&
                     (name.Equals("dxgi.dll",StringComparison.OrdinalIgnoreCase)||name.Equals("d3d11.dll",StringComparison.OrdinalIgnoreCase))&&
                     !mod.FileName.StartsWith(Environment.SystemDirectory+System.IO.Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase))
-                    result="Graphics proxy (unknown)";
+                    result="未知圖像模組";
             }
         }catch{}
         return result;

@@ -1,0 +1,13 @@
+namespace XIVPhotoStudio;
+
+internal static class Presets
+{
+    internal static readonly int[] Modes = [1, 2, 4, 6, 8];
+    internal static int Normalize(int mode) => mode is 2 or 4 or 6 or 8 ? mode : 1;
+    internal static (uint width,uint height) Size(int mode) => mode switch {
+        2 => (2560,1440), 4 => (3840,2160), 6 => (5760,3240), 8 => (7680,4320),
+        _ => throw new System.ArgumentOutOfRangeException(nameof(mode))
+    };
+    internal static bool RestoreOnExit(bool previous,bool current,bool enabled,bool active)
+        => previous && !current && enabled && active;
+}
