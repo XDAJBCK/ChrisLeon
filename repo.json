@@ -21,16 +21,16 @@
     "Name": "XIV Photo Studio",
     "InternalName": "XIVPhotoStudio",
     "Author": "ChrisLeon",
-    "AssemblyVersion": "1.2.1.0",
+    "AssemblyVersion": "1.3.0.0",
     "DalamudApiLevel": 15,
     "ApplicableVersion": "any",
-    "Punchline": "4K / 8K / Restore",
-    "Description": "4K/8K window presets; experimental Aurora Shade compatibility. /photostudio",
+    "Punchline": "原生、2K、4K、6K、8K",
+    "Description": "GPOSE 拍照解像度設定，支援 F9 還原及實驗性 Aurora Shade 相容模式。 /photostudio",
     "RepoUrl": "https://github.com/XDAJBCK/ChrisLeon",
-    "DownloadLinkInstall": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/XIVPhotoStudio/releases/XIVPhotoStudio-1.2.1.0.zip",
-    "DownloadLinkUpdate": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/XIVPhotoStudio/releases/XIVPhotoStudio-1.2.1.0.zip",
-    "DownloadLinkTesting": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/XIVPhotoStudio/releases/XIVPhotoStudio-1.2.1.0.zip",
-    "LastUpdate": 1797505506
+    "DownloadLinkInstall": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/XIVPhotoStudio/releases/XIVPhotoStudio-1.3.0.0.zip",
+    "DownloadLinkUpdate": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/XIVPhotoStudio/releases/XIVPhotoStudio-1.3.0.0.zip",
+    "DownloadLinkTesting": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/XIVPhotoStudio/releases/XIVPhotoStudio-1.3.0.0.zip",
+    "LastUpdate": 1797506465
   },
   {
     "Name": "CL Tools",
