@@ -26,7 +26,7 @@ public sealed partial class Plugin
     private void EditPage()
     {
         if(start==null)editorHeight=0;
-        float top=ImGui.GetCursorPosY();
+        float top=editorTop=ImGui.GetCursorPosY();
         if(DrawEditorControls())editorHeight=ImGui.GetCursorPosY()-top;
         else if(editorHeight>0){
             // Keep the scroll range intact across a transient native pose reload.
@@ -37,7 +37,8 @@ public sealed partial class Plugin
     private unsafe bool DrawEditorControls()
     {
         if (!Editor(out var s,out var a) || start == null) {
-            if(start==null)EditorHint();
+            if(start!=null && scrub.Active) DrawPendingPanel();
+            else if(start==null)EditorHint();
             else ImGui.TextDisabled(T("等待動作載入…","Loading pose…","読み込み中…"));
             return false;
         }
@@ -90,7 +91,8 @@ public sealed partial class Plugin
         ImGui.SameLine();
         if (ImGui.Checkbox(T("輔助線","Guides","補助線"), ref config.Grid)) Save();
         // A missing timeline or unknown duration must not shift the camera controls.
-        var height=4*ImGui.GetFrameHeight()+3*ImGui.GetStyle().ItemSpacing.Y+4;
+        panelOffset=ImGui.GetCursorPosY()-editorTop;
+        var height=PanelHeight();
         bool visible=ImGui.BeginChild("##timelinePanel",new Vector2(0,height),false,
             ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse);
         try { if(visible)DrawTimeline(v); }
@@ -158,6 +160,46 @@ public sealed partial class Plugin
     }
 
     private readonly FrameScrub scrub=new();
+    private float panelOffset,editorTop;
+    private static float PanelHeight()=>4*ImGui.GetFrameHeight()+3*ImGui.GetStyle().ItemSpacing.Y+4;
+
+    // Keep the same ID and position for the slider even if the native character
+    // is unavailable for a frame. Native calls resume only after validation.
+    private void DrawPendingPanel()
+    {
+        ImGui.SetCursorPosY(editorTop+panelOffset);
+        bool visible=ImGui.BeginChild("##timelinePanel",new Vector2(0,PanelHeight()),false,
+            ImGuiWindowFlags.NoScrollbar|ImGuiWindowFlags.NoScrollWithMouse);
+        try { if(visible)PendingSlider(); } finally {ImGui.EndChild();}
+    }
+    private void PendingSlider()
+    {
+        if(scrub.Target is not float target)return;
+        ImGui.PushID("timeline");
+        try{
+            var y=ImGui.GetCursorPosY();
+            ImGui.TextDisabled(T("更新姿勢中…","Updating pose…","ポーズ更新中…"));
+            ImGui.SetCursorPosY(y+ImGui.GetFrameHeightWithSpacing());
+            ImGui.TextUnformatted($"{target:F3} / {scrub.Total}");
+            ImGui.SetCursorPosY(y+2*ImGui.GetFrameHeightWithSpacing());
+            ImGui.SetNextItemWidth(-1);
+            if(ImGui.SliderFloat("##position",ref target,0,scrub.Total,"",ImGuiSliderFlags.AlwaysClamp))
+                scrub.Retarget(target);
+        }finally{ImGui.PopID();}
+    }
+
+    private bool PlayButton(bool paused,float size)
+    {
+        var pos=ImGui.GetCursorScreenPos();
+        bool clicked=ImGui.Button("##play",new Vector2(size*2,size));
+        var mid=pos+new Vector2(size,size*.5f);
+        var draw=ImGui.GetWindowDrawList();
+        draw.AddTriangleFilled(mid+new Vector2(-.16f,-.24f)*size,
+            mid+new Vector2(.23f,0)*size,mid+new Vector2(-.16f,.24f)*size,
+            ImGui.GetColorU32(ImGuiCol.Text));
+        if(ImGui.IsItemHovered())ImGui.SetTooltip(paused?T("播放","Play","再生"):T("暫停","Pause","一時停止"));
+        return clicked;
+    }
     private unsafe void DrawTimeline(CharaViewPortrait* v)
     {
         if (!Editor(out var state,out var addon)) return;
@@ -166,6 +208,9 @@ public sealed partial class Plugin
         var timeline=character->Timeline.TimelineSequencer.GetSchedulerTimeline(0);
         var time=timeline==null ? float.NaN : v->GetAnimationTime();
         var pose=character->Timeline.BannerTimelineRowId;
+        if(scrub.Active && (timeline==null || !float.IsFinite(time) || time<0)){
+            PendingSlider();return;
+        }
         var max=scrub.Duration(pose,LastFrame(v));
         if (timeline==null || !float.IsFinite(time) || time<0)
         {
@@ -188,7 +233,7 @@ public sealed partial class Plugin
             if (ImGui.ArrowButton("prev",ImGuiDir.Left)) { next=time-1; changed=true; }
             ImGui.PopButtonRepeat();
             ImGui.SameLine();
-            if (ImGui.Button(paused ? "▶" : "Ⅱ",new Vector2(size*2,size)))
+            if (PlayButton(paused,size))
             {
                 v->ToggleAnimationPlayback(!paused);
                 addon->PlayAnimationCheckbox->AtkComponentButton.IsChecked=paused;
@@ -220,9 +265,13 @@ public sealed partial class Plugin
                 next=scrub.Commit()!.Value;
                 commit=true;preview=false;changed=true;
             }
+            else if(scrub.Active && !preview && scrub.PreviewDue(Environment.TickCount64)){
+                next=scrub.Target!.Value;
+                preview=changed=true;
+            }
             ImGui.EndDisabled();
             ImGui.TextDisabled(max<=0 ? T("總幀數未知，可逐幀移動","Duration unknown. Step by frame.","長さ不明・コマ送り可")
-                : scrub.Active ? T("放開滑鼠定位至所選幀","Release to seek","離すと指定位置に移動")
+                : scrub.Active ? T("左右拖動即時預覽","Drag to preview","ドラッグでプレビュー")
                 : T("輸入幀數後按 Enter","Enter a frame and press Enter","フレームを入力して Enter"));
             ImGui.SameLine();
             if (ImGui.SmallButton(T("重設","Reset","戻す")) && defaults.TryGetValue("time", out var defaultTime)) { next=defaultTime; changed=true; }
@@ -234,19 +283,23 @@ public sealed partial class Plugin
             (gesture!="time" || !ImGui.IsMouseDown(ImGuiMouseButton.Left))))
             Remember(PortraitPreset.FromState(),state->HasDataChanged);
         gesture="time";
+        var now=Environment.TickCount64;
+        if(preview && !scrub.PreviewDue(now))return;
         var position=timeline->TimelineController.CurrentTimestamp;
-        switch(FrameScrub.Plan(preview,position,next)){
+        var action=FrameScrub.Plan(preview,position,next);
+        switch(action){
             case FrameScrub.Seek.Advance:
                 timeline->UpdateBanner(FrameScrub.ForwardDelta(position,next),0);
                 break;
             case FrameScrub.Seek.Absolute:
-                if(commit || next!=time)v->SetPoseTimed(pose,next);
+                if(preview || commit || next!=time)v->SetPoseTimed(pose,next);
                 break;
             case FrameScrub.Seek.Hold:
-                if(!firstChange && paused)return;
+                if(!float.IsFinite(position)||position<0)return;
                 break;
         }
-        if(!paused || !preview)v->ToggleAnimationPlayback(true);
+        if(preview)scrub.Presented(now,action==FrameScrub.Seek.Absolute);
+        if(!paused || action==FrameScrub.Seek.Absolute)v->ToggleAnimationPlayback(true);
         addon->PlayAnimationCheckbox->AtkComponentButton.IsChecked=false;
         state->SetHasChanged(true);
     }
