@@ -6,7 +6,7 @@ on:
       - 'XIVPhotoStudio/**'
       - '.github/workflows/photo-studio.yml'
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: windows-latest
@@ -38,3 +38,18 @@ jobs:
         with:
           name: XIVPhotoStudio-0.1.0.0
           path: XIVPhotoStudio-0.1.0.0.zip
+      - name: Publish to repository
+        if: github.ref == 'refs/heads/main'
+        shell: pwsh
+        run: |
+          $name = 'XIVPhotoStudio-0.1.0.0.zip'
+          $url = "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/$name"
+          $entry = [ordered]@{Name='XIV Photo Studio';InternalName='XIVPhotoStudio';Author='ChrisLeon';AssemblyVersion='0.1.0.0';DalamudApiLevel=15;ApplicableVersion='any';Punchline='4K / 8K / Restore';Description='Experimental window resize. /photostudio';RepoUrl='https://github.com/XDAJBCK/ChrisLeon';DownloadLinkInstall=$url;DownloadLinkUpdate=$url;DownloadLinkTesting=$url;LastUpdate=[DateTimeOffset]::UtcNow.ToUnixTimeSeconds()}
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git pull --ff-only origin main
+          $entries = @(Get-Content repo.json -Raw | ConvertFrom-Json | Where-Object { $_.InternalName -ne 'XIVPhotoStudio' })
+          ConvertTo-Json -InputObject ($entries + @($entry)) -Depth 20 | Set-Content repo.json -Encoding utf8
+          git add -- $name repo.json
+          git commit -m 'Publish XIV Photo Studio 0.1.0.0'
+          git push origin HEAD:main
