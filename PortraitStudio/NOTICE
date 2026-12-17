@@ -1,0 +1,18 @@
+Portrait Studio, 2026, ChrisLeon contributors. Licensed under the GNU Affero
+General Public License, version 3 (see LICENSE).
+
+Adapted from HaselTweaks / Portrait Helper by Haselnussbomber and contributors
+https://github.com/Haselnussbomber/HaselTweaks
+Revision f553a0545155c96379dbb7641f882079f56bdbcc, AGPL-3.0.
+PortraitPreset, ImportFlags, EditorImport, timeline bounds, guide geometry
+and native edit controls are derived from its preset, import and editor code.
+
+Capture logic adapted from PortraitStealer2 by BeSlightly and contributors
+https://github.com/BeSlightly/PortraitStealer2
+Revision 19927d400307d6b702af0778962197710125369f, AGPL-3.0.
+Its README credits CharaCardThief by Errerer as inspiration.
+
+Modified 2026-12-16 for independent collection storage, native editor
+integration, validation, multilingual controls and Dalamud texture readback.
+Corresponding source and build instructions:
+https://github.com/XDAJBCK/ChrisLeon/tree/main/PortraitStudio

@@ -1,0 +1,240 @@
+using System.Numerics;
+using Dalamud.Bindings.ImGui;
+using FFXIVClientStructs.FFXIV.Client.Graphics.Scene;
+using FFXIVClientStructs.FFXIV.Client.UI.Agent;
+using FFXIVClientStructs.FFXIV.Client.UI.Misc;
+
+namespace PortraitStudio;
+
+public sealed partial class Plugin
+{
+    private readonly Dictionary<string,float> defaults = [];
+    private unsafe void ReadDefaults(CharaViewPortrait* v)
+    {
+        var c = v->GetCharacter();
+        if (c == null) return;
+        defaults.Clear();
+        defaults["yaw"]=v->CameraYaw; defaults["pitch"]=v->CameraPitch;
+        defaults["dist"]=v->CameraDistance; defaults["x"]=v->CameraTarget.X; defaults["y"]=v->CameraTarget.Y;
+        defaults["zoom"]=v->CameraZoom; defaults["rot"]=v->ImageRotation;
+        defaults["hx"]=c->LookAt.BannerHeadDirection.X; defaults["hy"]=c->LookAt.BannerHeadDirection.Y;
+        defaults["ex"]=c->LookAt.BannerEyeDirection.X; defaults["ey"]=c->LookAt.BannerEyeDirection.Y;
+        defaults["time"]=v->GetAnimationTime();
+    }
+
+    private unsafe void EditPage()
+    {
+        if (!Editor(out var s,out var a) || start == null) { EditorHint(); return; }
+        var v = s->CharaView;
+        var c = v->GetCharacter();
+        if (c == null) { EditorHint(); return; }
+        if (ImGui.Button(T("重設整個肖像","Reset portrait","全体をリセット")))
+        { Apply(start, ImportFlags.All); if (status == AppliedText) s->SetHasChanged(originalDirty); }
+        ImGui.SameLine();
+        ImGui.BeginDisabled(history.Count == 0);
+        if (ImGui.Button(T("撤銷上一步","Undo last edit","ひとつ戻す")) && history.Count > 0)
+        {
+            var previous = history[^1];
+            if (Apply(previous.Preset, ImportFlags.All, false))
+            {
+                history.RemoveAt(history.Count - 1);
+                if (status == AppliedText) s->SetHasChanged(previous.Dirty);
+            }
+        }
+        ImGui.EndDisabled();
+        ImGui.SameLine();
+        if (ImGui.Button(T("另存至收藏","Save as new preset","別名で保存")))
+        {
+            var rt = FFXIVClientStructs.FFXIV.Client.Graphics.Render.RenderTargetManager.Instance();
+            Capture(v,s->BannerEntry.BannerFrame,s->BannerEntry.BannerDecoration,DateTime.Now.ToString("g"),
+                "Editor",rt == null ? null : rt->GetCharaViewTexture(v->ClientObjectIndex));
+        }
+        if (editing != null && library.Items.Any(x => x.Id == editing) &&
+            ImGui.Button(T("更新此收藏","Update selected preset","選択したプリセットを更新")))
+        {
+            var newCode = PortraitPreset.FromState().ToExportedString();
+            try
+            {
+                library.Edit(editing, old => old.Code == newCode ? old :
+                    old with { Code = newCode, ImageKey = null, Preview = null });
+                var updated = library.Items.FirstOrDefault(x => x.Code == newCode);
+                if (updated != null)
+                {
+                    var rt = FFXIVClientStructs.FFXIV.Client.Graphics.Render.RenderTargetManager.Instance();
+                    Capture(v,s->BannerEntry.BannerFrame,s->BannerEntry.BannerDecoration,updated.Name,
+                        updated.Source,rt == null ? null : rt->GetCharaViewTexture(v->ClientObjectIndex));
+                    Pick(updated); editing = updated.Id;
+                }
+            }
+            catch (InvalidOperationException)
+            {
+                status = T("收藏庫已有相同代碼的紀錄。","Another saved preset already has this code.","同じコードのプリセットが既に存在します。");
+            }
+        }
+        ImGui.SameLine();
+        if (ImGui.Checkbox(T("輔助線","Guides","補助線"), ref config.Grid)) Save();
+        DrawTimeline(v);
+        ImGui.Separator();
+        if (!ImGui.BeginTable("fields",2)) return;
+        try
+        {
+            ImGui.TableSetupColumn("label", ImGuiTableColumnFlags.WidthFixed, 150);
+            ImGui.TableSetupColumn("value");
+            Row("yaw",T("鏡頭水平角 (rad)","Yaw (rad)","水平角 (rad)"),v->CameraYaw,-MathF.PI,MathF.PI,n=>v->SetCameraYawAndPitch(100*(n-v->CameraYaw),0));
+            Row("pitch",T("鏡頭垂直角 (rad)","Pitch (rad)","垂直角 (rad)"),v->CameraPitch,-MathF.PI/2,MathF.PI/2,n=>v->SetCameraYawAndPitch(0,100*(n-v->CameraPitch)));
+            Row("dist",T("鏡頭距離","Distance","距離"),v->CameraDistance,.5f,2,n=>v->SetCameraDistance(100*(n-v->CameraDistance)));
+            Row("x",T("鏡頭 X","Camera X","カメラ X"),v->CameraTarget.X,-65504,65504,n=>v->SetCameraXAndY(1000*(n-v->CameraTarget.X),0));
+            Row("y",T("鏡頭 Y","Camera Y","カメラ Y"),v->CameraTarget.Y,-65504,65504,n=>v->SetCameraXAndY(0,1000*(n-v->CameraTarget.Y)));
+            Row("zoom",T("縮放","Zoom","ズーム"),v->CameraZoom,0,200,n=>{v->SetCameraZoom((byte)n); a->CameraZoomSlider->SetValue((int)n);},true);
+            Row("rot",T("旋轉 (°)","Rotation (°)","回転 (°)"),v->ImageRotation,-90,90,n=>{v->ImageRotation=(short)n; a->ImageRotation->SetValue((int)n);},true);
+            var h=c->LookAt.BannerHeadDirection;
+            var e=c->LookAt.BannerEyeDirection;
+            Row("hx",T("頭部 X","Head X","顔 X"),h.X,-MathF.PI,MathF.PI,n=>v->SetHeadDirection(n,h.Y));
+            Row("hy",T("頭部 Y","Head Y","顔 Y"),h.Y,-MathF.PI,MathF.PI,n=>v->SetHeadDirection(h.X,n));
+            Row("ex",T("眼神 X","Eyes X","視線 X"),e.X,-MathF.PI,MathF.PI,n=>v->SetEyeDirection(n,e.Y));
+            Row("ey",T("眼神 Y","Eyes Y","視線 Y"),e.Y,-MathF.PI,MathF.PI,n=>v->SetEyeDirection(e.X,n));
+        }
+        finally { ImGui.EndTable(); }
+    }
+
+    private string AppliedText => T("已套用，可在遊戲內預覽及儲存。", "Applied. Preview and save in game.", "適用しました。ゲーム内で確認して保存できます。");
+
+    private unsafe void Row(string id,string label,float value,float min,float max,Action<float> apply,
+        bool integer=false)
+    {
+        ImGui.TableNextRow(); ImGui.TableNextColumn(); ImGui.TextUnformatted(label); ImGui.TableNextColumn();
+        ImGui.PushID(id);
+        try
+        {
+            var next=value;
+            var step = integer ? 1f : .1f;
+            var format = integer ? "%.0f" : "%.3f";
+            ImGui.SetNextItemWidth(85);
+            var changed=ImGui.DragFloat("##drag",ref next,integer ? 1 : .001f,min,max,format,ImGuiSliderFlags.AlwaysClamp);
+            ImGui.SameLine(); ImGui.SetNextItemWidth(85);
+            changed |= ImGui.InputFloat("##type",ref next,0,0,format,ImGuiInputTextFlags.EnterReturnsTrue);
+            ImGui.SameLine();
+            ImGui.PushButtonRepeat(true);
+            if (ImGui.ArrowButton("less",ImGuiDir.Left)) { next=value-step; changed=true; }
+            ImGui.SameLine();
+            if (ImGui.ArrowButton("more",ImGuiDir.Right)) { next=value+step; changed=true; }
+            ImGui.PopButtonRepeat();
+            ImGui.SameLine();
+            if (ImGui.SmallButton(T("重設","Reset","戻す")) && defaults.TryGetValue(id, out var def)) { next=def; changed=true; }
+            if (!changed || !float.IsFinite(next) || !Editor(out var s,out _)) return;
+            next=NumericControl.Constrain(next,value,min,max,integer);
+            if (next==value) return;
+            if (gesture != id || !ImGui.IsMouseDown(ImGuiMouseButton.Left))
+                Remember(PortraitPreset.FromState(), s->HasDataChanged);
+            gesture = id;
+            apply(next); s->SetHasChanged(true);
+        }
+        finally { ImGui.PopID(); }
+    }
+
+    private unsafe void DrawTimeline(CharaViewPortrait* v)
+    {
+        if (!Editor(out var state,out var addon)) return;
+        var character=v->GetCharacter();
+        if (character==null) return;
+        var timeline=character->Timeline.TimelineSequencer.GetSchedulerTimeline(0);
+        var time=v->GetAnimationTime();
+        var max=LastFrame(v);
+        if (timeline==null || !float.IsFinite(time) || time<0)
+        {
+            ImGui.TextDisabled(T("等待動作載入…","Loading pose…","読み込み中…"));
+            return;
+        }
+        var paused=v->IsAnimationPaused();
+        var width=ImGui.GetContentRegionAvail().X;
+        var origin=ImGui.GetCursorPosX();
+        var size=ImGui.GetFrameHeight();
+        var next=time;
+        var changed=false;
+        ImGui.PushID("timeline");
+        ImGui.PushStyleVar(ImGuiStyleVar.FrameRounding,size*.48f);
+        try
+        {
+            ImGui.SetCursorPosX(origin+Math.Max(0,(width-size*4-2*ImGui.GetStyle().ItemSpacing.X)/2));
+            ImGui.PushButtonRepeat(true);
+            if (ImGui.ArrowButton("prev",ImGuiDir.Left)) { next=time-1; changed=true; }
+            ImGui.PopButtonRepeat();
+            ImGui.SameLine();
+            if (ImGui.Button(paused ? "▶" : "Ⅱ",new Vector2(size*2,size)))
+            {
+                v->ToggleAnimationPlayback(!paused);
+                addon->PlayAnimationCheckbox->AtkComponentButton.IsChecked=paused;
+                if (!paused) state->SetHasChanged(true);
+            }
+            ImGui.SameLine();
+            ImGui.PushButtonRepeat(true);
+            if (ImGui.ArrowButton("next",ImGuiDir.Right)) { next=time+1; changed=true; }
+            ImGui.PopButtonRepeat();
+            var total=max>0 ? $"/ {max}" : "/ —";
+            var inputWidth=Math.Max(100,ImGui.CalcTextSize("00000.000").X+20);
+            ImGui.SetCursorPosX(origin+Math.Max(0,(width-inputWidth-ImGui.CalcTextSize(total).X-ImGui.GetStyle().ItemSpacing.X)/2));
+            ImGui.SetNextItemWidth(inputWidth);
+            var typed=time;
+            if (ImGui.InputFloat("##current",ref typed,0,0,"%.3f",ImGuiInputTextFlags.EnterReturnsTrue | ImGuiInputTextFlags.AutoSelectAll))
+            { next=typed; changed=true; }
+            ImGui.SameLine();
+            ImGui.TextUnformatted(total);
+            var dragged=time;
+            ImGui.BeginDisabled(max<=0);
+            ImGui.SetNextItemWidth(-1);
+            if (ImGui.SliderFloat("##position",ref dragged,0,Math.Max(1,max),"",ImGuiSliderFlags.AlwaysClamp))
+            { next=dragged; changed=true; }
+            ImGui.EndDisabled();
+            ImGui.TextDisabled(T("輸入幀數後按 Enter","Enter a frame and press Enter","フレームを入力して Enter"));
+            ImGui.SameLine();
+            if (ImGui.SmallButton(T("重設","Reset","戻す")) && defaults.TryGetValue("time", out var defaultTime)) { next=defaultTime; changed=true; }
+            if (max<=0) ImGui.TextWrapped(T("總幀數未讀取，最多可向前一幀。","Duration unknown. Forward step limited to one frame.","長さ不明のため1フレームずつ進めます。"));
+        }
+        finally { ImGui.PopStyleVar(); ImGui.PopID(); }
+        if (!changed || !float.IsFinite(next)) return;
+        next=NumericControl.Frame(next,time,max);
+        if (next!=time)
+        {
+            if (gesture!="time" || !ImGui.IsMouseDown(ImGuiMouseButton.Left))
+                Remember(PortraitPreset.FromState(),state->HasDataChanged);
+            gesture="time";
+            if (next>time) timeline->UpdateBanner(next-time,0);
+            else v->SetPoseTimed(character->Timeline.BannerTimelineRowId,next);
+        }
+        v->ToggleAnimationPlayback(true);
+        addon->PlayAnimationCheckbox->AtkComponentButton.IsChecked=false;
+        state->SetHasChanged(true);
+    }
+
+    private static unsafe int LastFrame(CharaViewPortrait* view)
+    {
+        var c=view->GetCharacter();
+        if (c==null) return 0;
+        var timeline=c->Timeline.TimelineSequencer.GetSchedulerTimeline(0);
+        if (timeline==null) return 0;
+        var model=(CharacterBase*)c->GameObject.DrawObject;
+        if (model==null || model->Skeleton==null || model->Skeleton->PartialSkeletonCount==0 || model->Skeleton->PartialSkeletons==null) return 0;
+        var sk=model->Skeleton->PartialSkeletons[0].GetHavokAnimatedSkeleton(0);
+        if (sk==null || sk->AnimationControls.Length==0 || sk->AnimationControls[0].Value==null) return 0;
+        var binding=sk->AnimationControls[0].Value->hkaAnimationControl.Binding.ptr;
+        if (binding==null || binding->Animation.ptr==null) return 0;
+        return Math.Max(0,(int)Math.Round(30*(binding->Animation.ptr->Duration > .5f ? binding->Animation.ptr->Duration-.5f : binding->Animation.ptr->Duration)));
+    }
+
+    private unsafe void Guides()
+    {
+        if (!Editor(out _,out var addon)) return;
+        var panel=addon->GetNodeById(107); var preview=addon->GetNodeById(130);
+        if (panel==null || preview==null) return;
+        var scale=addon->Scale;
+        var p=new Vector2(addon->X+panel->X*scale,addon->Y+panel->Y*scale);
+        var size=new Vector2(preview->GetWidth()*scale,preview->GetHeight()*scale);
+        var draw=ImGui.GetBackgroundDrawList();
+        for (var i=1;i<=2;i++)
+        {
+            var x=size.X*i/3; var y=size.Y*i/3;
+            draw.AddLine(p+new Vector2(x,0),p+new Vector2(x,size.Y),0x99ffffff);
+            draw.AddLine(p+new Vector2(0,y),p+new Vector2(size.X,y),0x99ffffff);
+        }
+    }
+}

@@ -1,0 +1,11 @@
+{
+  "Name": "CL Tools",
+  "InternalName": "DMUScale",
+  "Author": "ChrisLeon",
+  "AssemblyVersion": "1.8.0.0",
+  "DalamudApiLevel": 15,
+  "ApplicableVersion": "any",
+  "Punchline": "Personal utility",
+  "Description": "/dmuscale",
+  "RepoUrl": "https://github.com/XDAJBCK/ChrisLeon"
+}
