@@ -23,6 +23,10 @@ internal sealed class FrameScrub
         Reset();
         return value;
     }
+    // Never restart the native animation while the slider owns the mouse.
+    internal enum Seek { Hold, Advance, Absolute }
+    internal static Seek Plan(bool dragging,float position,float target) =>
+        !dragging ? Seek.Absolute : ForwardDelta(position,target)>0 ? Seek.Advance : Seek.Hold;
     internal static float ForwardDelta(float position,float target) =>
         float.IsFinite(position) && position>=0 && target>position ? target-position : 0;
 }

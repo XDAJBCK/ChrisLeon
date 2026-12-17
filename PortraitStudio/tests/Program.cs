@@ -3,6 +3,14 @@ using System.Buffers.Binary;
 
 var count=0;
 var scrub=new FrameScrub();
+foreach(var frame in new[]{280f,160f,79.5f,0f}){
+    scrub.Move(10,416,frame);
+    Check(FrameScrub.Plan(true,284.080f,frame)==FrameScrub.Seek.Hold,"reverse drag avoids native pose restart");
+}
+Check(FrameScrub.Plan(false,284.080f,scrub.Commit()!.Value)==FrameScrub.Seek.Absolute && !scrub.Active,"release performs absolute seek to zero");
+Check(FrameScrub.Plan(true,284.080f,300)==FrameScrub.Seek.Advance,"forward preview still active");
+Check(FrameScrub.Plan(true,float.NaN,11)==FrameScrub.Seek.Hold,"no invalid delta during reload");
+Check(FrameScrub.Plan(false,22,21)==FrameScrub.Seek.Absolute,"manual step remains immediate");
 scrub.Move(42,175,127.639f);
 scrub.Move(42,175,63.25f);
 Check(scrub.Target==63.25f && scrub.Duration(42,0)==175,"reverse drag survives stale frame and duration");
