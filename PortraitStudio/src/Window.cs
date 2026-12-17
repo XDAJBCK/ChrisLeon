@@ -30,9 +30,11 @@ public sealed partial class Plugin
             Overlay();
             if (config.Grid) Guides();
             if (!open) return;
-            ImGui.SetNextWindowSize(new Vector2(760, 590), ImGuiCond.FirstUseEver);
-            var show = ImGui.Begin("Portrait Studio###ChrisLeonPortraitStudio", ref open);
-            try { if (show) Tabs(); }
+            using var theme = new Glass();
+            ImGui.SetNextWindowSize(new Vector2(790, 690), ImGuiCond.FirstUseEver);
+            ImGui.SetNextWindowSizeConstraints(new Vector2(560,380),new Vector2(6000,6000));
+            var show = ImGui.Begin("Portrait Studio###ChrisLeonPortraitStudio", ref open, ImGuiWindowFlags.NoTitleBar);
+            try { if (show) { Glass.Header(textures,"Portrait Studio",ImGui.GetContentRegionAvail().X,ref open); Tabs(); } }
             finally { ImGui.End(); }
         }
         catch (Exception ex)
@@ -67,8 +69,6 @@ public sealed partial class Plugin
         {
             try
             {
-                Tab("Adventurer Plate", ShowPlate);
-                Tab("Duty Portraits", Browse);
                 Tab(T("肖像收藏庫","Collection","コレクション"), () =>
                 {
                     Collection();
@@ -87,6 +87,8 @@ public sealed partial class Plugin
                     }
                 });
 
+                Tab(T("銘牌","Adventurer Plate","プレート"), ShowPlate);
+                Tab(T("隊伍肖像","Duty Portraits","パーティ"), Browse);
                 Tab(T("肖像編輯","Editor","編集"), EditPage, selectEditor);
                 selectEditor = false;
                 Tab(T("插件設定","Settings","設定"), SettingsPage, selectSettings);
@@ -176,15 +178,60 @@ public sealed partial class Plugin
             ImGui.TextWrapped(T("⚠ 來源種族不同，姿勢及構圖可能有差異。","Different race: pose and framing may look different.","種族によってポーズや構図が異なる場合があります。"));
     }
 
+    private void GalleryCard(Entry entry,float width)
+    {
+        ImGui.PushID(entry.Id);
+        try{
+            bool active=entry.Id==picked;
+            float u=Glass.U, height=Math.Clamp(width*.85f,u*4,u*9);
+            var size=new Vector2(width,height);
+            var startPos=ImGui.GetCursorScreenPos();
+            var draw=ImGui.GetWindowDrawList();
+            ImGui.BeginGroup();
+            try{
+                if(ImGui.InvisibleButton("##card",size))Pick(entry);
+                bool hover=ImGui.IsItemHovered();
+                if(hover)ImGui.SetTooltip(SafeText(entry.Name));
+                draw.AddRectFilled(startPos,startPos+size,ImGui.GetColorU32(new Vector4(.14f,.1f,.20f,1)),8);
+                var file=library.PreviewFile(entry);
+                var image=file==null?null:textures.GetFromFile(file).GetWrapOrDefault();
+                if(image!=null&&image.Width>0&&image.Height>0){
+                    float ratio=(width/height)*image.Height/image.Width;
+                    var uv=new Vector2(Math.Min(1,ratio),Math.Min(1,1/ratio));
+                    var origin=(Vector2.One-uv)*new Vector2(.5f,.24f);
+                    draw.AddImageRounded(image.Handle,startPos,startPos+size,origin,origin+uv,0xffffffff,8);
+                }else{
+                    var logo=textures.GetFromManifestResource(typeof(Glass).Assembly,"Studio.png").GetWrapOrDefault();
+                    var side=new Vector2(Math.Min(width,height)*.57f);
+                    var center=startPos+(size-side)/2;
+                    if(logo!=null)draw.AddImage(logo.Handle,center,center+side);
+                }
+                draw.AddRect(startPos,startPos+size,ImGui.GetColorU32(active?Glass.Light:hover?Glass.Accent:new Vector4(.48f,.38f,.57f,1)),8,ImDrawFlags.None,active?3:1);
+                float fav=Math.Min(2*u,width*.36f);
+                if(Glass.Button(entry.Favorite?"♥":"♡",fav,entry.Favorite,1.65f))
+                    library.Edit(entry.Id,x=>x with { Favorite=!x.Favorite });
+                ImGui.SameLine();
+                var text=entry.Name.Replace("#","＃");
+                if(ImGui.Selectable(text+"###pick",active,ImGuiSelectableFlags.None,new(width-fav-6,1.65f*u)))Pick(entry);
+                if(ImGui.IsItemHovered())ImGui.SetTooltip(SafeText(entry.Name));
+            }finally{ImGui.EndGroup();}
+        }finally{ImGui.PopID();}
+    }
+
     private void Collection()
     {
-        ImGui.SetNextItemWidth(180);
-        ImGui.InputText(T("搜尋","Search","検索"), ref search, 128);
-        ImGui.SameLine(); ImGui.Checkbox(T("最愛","Favorites","お気に入り"), ref favorites);
-        ImGui.SameLine(); ImGui.SetNextItemWidth(125);
+        var available=ImGui.GetContentRegionAvail().X;
+        float filterWidth=MathF.Floor((available-6)/2);
+        if(Glass.Button(T("全部","All","すべて"),filterWidth,!favorites,1.8f))favorites=false;
+        ImGui.SameLine();
+        if(Glass.Button(T("我的最愛","Favorites","お気に入り"),filterWidth,favorites,1.8f))favorites=true;
+        ImGui.SetNextItemWidth(available*.41f);
+        ImGui.InputTextWithHint("##search",T("搜尋名稱或標籤","Search name or tags","名前・タグを検索"),ref search,128);
+        ImGui.SameLine();
+        ImGui.SetNextItemWidth(available*.25f);
         ImGui.Combo("##sort", ref sort, new[]{T("最新","Newest","新しい順"), T("最早","Oldest","古い順"), T("名稱","Name","名前順")}, 3);
         ImGui.SameLine();
-        if (ImGui.Checkbox(T("縮圖","Thumbnails","サムネイル"), ref config.Thumbnails)) Save();
+        if (ImGui.Checkbox(T("縮圖","Thumbnails","サムネイル"), ref config.Thumbnails)) {page=0;Save();}
         var query = (search,favorites,sort,config.Language);
         if (cachedItems != library.Items || query != cachedQuery)
         {
@@ -195,14 +242,17 @@ public sealed partial class Plugin
             results = (sort switch { 1 => filtered.OrderBy(e=>e.Captured), 2 => filtered.OrderBy(e=>e.Name),
                 _ => filtered.OrderByDescending(e=>e.Captured) }).ToArray();
         }
-        const int perPage = 12;
+        int perPage = config.Thumbnails ? 4 : 12;
         var last = Math.Max(0,(results.Length-1)/perPage);
         page = Math.Clamp(page,0,last);
         if (ImGui.ArrowButton("prev",ImGuiDir.Left)) page=Math.Max(0,page-1);
         ImGui.SameLine(); ImGui.TextUnformatted($"{page+1} / {last+1}");
         ImGui.SameLine(); if (ImGui.ArrowButton("next",ImGuiDir.Right)) page=Math.Min(last,page+1);
         var visible = results.Skip(page*perPage).Take(perPage).ToArray();
-        if (visible.Length==0) return;
+        if (visible.Length==0) {
+            ImGui.TextWrapped(T("沒有符合的肖像。可清除搜尋，或從銘牌及隊伍肖像儲存。","No matches. Clear your search or save a portrait from another tab.","該当するポートレートがありません。"));
+            return;
+        }
         if (!visible.Any(e=>e.Id==picked)) Pick(visible[0]);
         if (ImGui.BeginTable("browser",2))
         {
@@ -210,34 +260,49 @@ public sealed partial class Plugin
             {
                 ImGui.TableSetupColumn("list"); ImGui.TableSetupColumn("detail");
                 ImGui.TableNextColumn();
-                foreach (var e in visible)
-                {
-                    ImGui.PushID(e.Id);
-                    if (config.Thumbnails && library.PreviewFile(e) is string thumb &&
-                        ImGui.IsRectVisible(new Vector2(30,48)))
-                    {
-                        var tex = textures.GetFromFile(thumb).GetWrapOrDefault();
-                        if (tex != null) { ImGui.Image(tex.Handle,new Vector2(28,44)); if (ImGui.IsItemClicked()) Pick(e); ImGui.SameLine(); }
+                if(config.Thumbnails){
+                    float width=MathF.Max(64,MathF.Floor((ImGui.GetContentRegionAvail().X-6)/2));
+                    for(int i=0;i<visible.Length;i++){
+                        if(i%2==1)ImGui.SameLine();
+                        GalleryCard(visible[i],width);
                     }
-                    if (ImGui.Selectable((e.Favorite?"★ ":"")+e.Name.Replace("#","＃")+"###pick",picked==e.Id)) Pick(e);
-                    ImGui.PopID();
+                }else{
+                    foreach(var e in visible){
+                        ImGui.PushID(e.Id);
+                        try{
+                            if(ImGui.Selectable((e.Favorite?"★ ":"")+e.Name.Replace("#","＃")+"###pick",picked==e.Id))Pick(e);
+                        }finally{ImGui.PopID();}
+                    }
                 }
                 ImGui.TableNextColumn();
                 var selected = visible.First(e=>e.Id==picked);
+                ImGui.TextColored(Glass.Light,SafeText(selected.Name));
+                if(library.PreviewFile(selected) is string file){
+                    var tex=textures.GetFromFile(file).GetWrapOrDefault();
+                    if(tex!=null && tex.Width>0 && tex.Height>0){
+                        var area=ImGui.GetContentRegionAvail().X;
+                        var w=MathF.Min(area,Math.Clamp(ImGui.GetWindowHeight()*.4f,130,420)*tex.Width/tex.Height);
+                        ImGui.SetCursorPosX(ImGui.GetCursorPosX()+(area-w)/2);
+                        ImGui.Image(tex.Handle,new Vector2(w,w*tex.Height/tex.Width));
+                        if(ImGui.IsItemHovered()){
+                            ImGui.BeginTooltip();
+                            try{
+                                float h=Math.Min(ImGui.GetIO().DisplaySize.Y*.72f,tex.Height);
+                                ImGui.Image(tex.Handle,new Vector2(h*tex.Width/tex.Height,h));
+                            }finally{ImGui.EndTooltip();}
+                        }
+                    }
+                }else ImGui.TextDisabled(T("此收藏沒有縮圖","No thumbnail","サムネイルなし"));
+                ImGui.BeginDisabled(start==null||mask==ImportFlags.None);
+                try{
+                    if(Glass.Button(T("套用並編輯","Apply and edit","適用して編集"),ImGui.GetContentRegionAvail().X,true)
+                       && Apply(PortraitPreset.FromExportedString(selected.Code)!,mask)){
+                        editing=selected.Id;selectEditor=true;
+                    }
+                }finally{ImGui.EndDisabled();}
+                if(start==null)EditorHint();
                 Compatibility(selected);
                 ImGui.TextUnformatted($"{Source(selected.Source)} · {selected.Captured.ToLocalTime():g}");
-                if (library.PreviewFile(selected) is string file)
-                {
-                    var tex = textures.GetFromFile(file).GetWrapOrDefault();
-                    if (tex != null && tex.Width>0)
-                    {
-                        var w=Math.Min(320f,ImGui.GetContentRegionAvail().X);
-                        ImGui.Image(tex.Handle,new Vector2(w,w*tex.Height/tex.Width));
-                    }
-                }
-                if (ImGui.Button(T("套用並編輯","Apply and edit","適用して編集")) &&
-                    Apply(PortraitPreset.FromExportedString(selected.Code)!,mask))
-                { editing=selected.Id; selectEditor=true; }
             }
             finally { ImGui.EndTable(); }
         }
@@ -246,8 +311,8 @@ public sealed partial class Plugin
         ImGui.InputText(T("標籤","Tags","タグ"),ref tags,256);
         if (ImGui.Button(T("儲存名稱及標籤","Save name and tags","名前とタグを保存")) && !string.IsNullOrWhiteSpace(name))
             library.Edit(item.Id,e=>e with { Name=name.Trim(), Tags=tags.Trim() });
-        ImGui.SameLine();
-        if (ImGui.Button(item.Favorite ? "★" : "☆")) library.Edit(item.Id,e=>e with { Favorite=!e.Favorite });
+        if (!config.Thumbnails) ImGui.SameLine();
+        if (!config.Thumbnails && ImGui.Button(item.Favorite ? "★" : "☆")) library.Edit(item.Id,e=>e with { Favorite=!e.Favorite });
         ImGui.SameLine();
         if (ImGui.Button(T("匯出代碼","Export code","コードをコピー"))) ImGui.SetClipboardText(item.Code);
         ImGui.SameLine();
@@ -278,7 +343,7 @@ public sealed partial class Plugin
 
         }
         finally { ImGui.EndDisabled(); }
-        if (start == null) EditorHint();
+        
     }
     private void Pick(Entry e) { picked=e.Id; name=e.Name; tags=e.Tags; deleting=""; }
     private void EditorHint() => ImGui.TextWrapped(T("請先開啟遊戲原生的肖像編輯器。","Open the game's portrait editor first.","ゲーム内のポートレート編集を開いてください。"));
