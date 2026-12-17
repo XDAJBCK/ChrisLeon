@@ -39,15 +39,15 @@
     "Name": "XIV Photo Studio",
     "InternalName": "XIVPhotoStudio",
     "Author": "ChrisLeon",
-    "AssemblyVersion": "0.1.0.0",
+    "AssemblyVersion": "1.1.0.0",
     "DalamudApiLevel": 15,
     "ApplicableVersion": "any",
     "Punchline": "4K / 8K / Restore",
-    "Description": "Experimental window resize. /photostudio",
+    "Description": "4K/8K window presets; experimental shader compatibility. /photostudio",
     "RepoUrl": "https://github.com/XDAJBCK/ChrisLeon",
-    "DownloadLinkInstall": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/XIVPhotoStudio-0.1.0.0.zip",
-    "DownloadLinkUpdate": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/XIVPhotoStudio-0.1.0.0.zip",
-    "DownloadLinkTesting": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/XIVPhotoStudio-0.1.0.0.zip",
-    "LastUpdate": 1797480584
+    "DownloadLinkInstall": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/XIVPhotoStudio-1.1.0.0.zip",
+    "DownloadLinkUpdate": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/XIVPhotoStudio-1.1.0.0.zip",
+    "DownloadLinkTesting": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/XIVPhotoStudio-1.1.0.0.zip",
+    "LastUpdate": 1797482011
   }
 ]
