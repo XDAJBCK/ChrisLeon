@@ -4,7 +4,7 @@ Dalamud plugin repository.
 
 | Plugin | Files |
 | --- | --- |
-| CL TOOL | [Install packages](DMUScale/releases/) |
+| CL TOOL | [Install packages](CLTool/releases/) |
 | Portrait Studio | [Install packages](PortraitStudio/releases/) |
 | XIV Photo Studio | [Source project](XIVPhotoStudio/) · [Install and source ZIPs](XIVPhotoStudio/releases/) |
 
