@@ -44,7 +44,7 @@ foreach(var (k,height,narrow,wide,auto) in new (int,uint,uint,uint,uint)[]{
 }
 Test(Presets.Resolve(4,2,(2560,1351))==(4092,2160));
 Test(Presets.Resolve(8,2,(uint.MaxValue,1))==default);
-Test(Presets.NormalizeAspect(3)==0 && Presets.NormalizeAspect(-1)==0);
+Test(Presets.NormalizeAspect(6)==0 && Presets.NormalizeAspect(-1)==0);
 Test(Presets.Resolve(4,1,orig)!=Presets.Resolve(4,2,orig));
 var ultrawide=Presets.Resolve(4,2,orig);
 Test(ResizeCheck.Outer(ultrawide,orig,3440,1440)==(5160,2160));
@@ -53,4 +53,29 @@ Test(ResizeCheck.Outer(ultrawide,orig,3456,1479)==(5176,2199));
 Test(ResizeCheck.Outer(ultrawide,orig,3464,1498)==(5184,2218));
 Test(ResizeCheck.Outer(ultrawide,default,3440,1440)==(5160,2160));
 Test(ResizeCheck.Outer(ultrawide,orig,3424,1401)==(5160,2160));
+foreach(int k in new[]{2,4,6,8}){
+    var landscape=Presets.Size(k);
+    foreach(int aspect in new[]{3,4,5}){
+        var (w,h)=Presets.Resolve(k,aspect,orig);
+        Test(Presets.NormalizeAspect(aspect)==aspect && h==landscape.width && w<h);
+        Test(aspect switch{3=>w*16==h*9,4=>w*4==h*3,_=>w*5==h*4});
+        var fit=Composition.Fit(new(w,h),new(1050,860));
+        Test(fit.X<=1050.001f&&fit.Y<=860.001f&&System.Math.Abs(fit.X/fit.Y-w/(float)h)<.00001f);
+    }
+}
+Test(Presets.Resolve(4,3,orig)==(2160,3840));
+Test(Composition.Fit(new(7680,4320),new(1600,1000))==new System.Numerics.Vector2(1600,900));
+Test(Composition.Fit(default,new(1600,1000))==default);
+Test(Composition.Lines(0).Length==0);
+Test(Composition.Lines(1)[0]==1f/3);
+Test(Composition.Lines(2)[1]==.618034f);
+Test(Composition.Lines(3)[0]==.5f);
+Test(!Composition.StopClean(true,true,false,false));
+Test(Composition.StopClean(true,true,true,false));
+Test(Composition.StopClean(true,true,false,true));
+Test(Composition.StopClean(true,false,false,false));
+Test(Composition.StopClean(false,true,false,false));
+Test(!Composition.RestoreHud(false,false));
+Test(!Composition.RestoreHud(true,true));
+Test(Composition.RestoreHud(true,false));
 System.Console.WriteLine($"{n} checks passed");

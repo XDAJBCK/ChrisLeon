@@ -8,11 +8,14 @@ internal static class Presets
         2 => (2560,1440), 4 => (3840,2160), 6 => (5760,3240), 8 => (7680,4320),
         _ => throw new System.ArgumentOutOfRangeException(nameof(mode))
     };
-    internal static int NormalizeAspect(int value)=>value is 1 or 2?value:0;
+    internal static int NormalizeAspect(int value)=>value is >=1 and <=5?value:0;
     internal static (uint width,uint height) Resolve(int mode,int aspect,(uint w,uint h) original)
     {
         var size=Size(mode);
         if(aspect==1)return (size.height/9*21,size.height);
+        if(aspect==3)return (size.height,size.width);
+        if(aspect==4)return (size.width*3/4,size.width);
+        if(aspect==5)return (size.width*4/5,size.width);
         if(aspect!=2)return size;
         if(original.w==0 || original.h==0)return default;
         // Round to the nearest even pixel without truncating fractional aspect ratios.

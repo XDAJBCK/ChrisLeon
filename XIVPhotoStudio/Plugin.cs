@@ -13,6 +13,7 @@ public sealed class PhotoSettings : Dalamud.Configuration.IPluginConfiguration
 {
     public int Version { get; set; } = 1;
     public int Selected { get; set; } = 1;
+    public int Guide { get; set; }
     public int Aspect { get; set; }
     public bool RestoreOnExit { get; set; } = true;
 }
@@ -33,7 +34,7 @@ public sealed partial class Plugin : IDalamudPlugin
     }
     private static (uint w,uint h) ClientSize(nint h) =>
         GetClientRect(h,out var r) && r.Right>0 && r.Bottom>0 ? ((uint)r.Right,(uint)r.Bottom) : default;
-    private static readonly string[] AspectLabels=["16:9","21:9","自動偵測"];
+    private static readonly string[] AspectLabels=["16:9","21:9","自動偵測","9:16","3:4","4:5"];
     private (uint w,uint h) originalAspect;
     private (uint width,uint height) requested;
     private (uint w,uint h) AspectSource() =>
@@ -71,14 +72,16 @@ public sealed partial class Plugin : IDalamudPlugin
         catch{settings=new PhotoSettings();}
         settings.Selected=Presets.Normalize(settings.Selected);
         settings.Aspect=Presets.NormalizeAspect(settings.Aspect);
+        settings.Guide=Math.Clamp(settings.Guide,0,3);
         pi.UiBuilder.DisableGposeUiHide=true;
         this.pi=pi; this.commands=commands; this.framework=framework;
         commands.AddHandler("/photostudio",new CommandInfo(OnCommand){HelpMessage="開啟拍照面板。2k / 4k / 6k / 8k 選擇解像度，restore 還原"});
         pi.UiBuilder.Draw+=Draw; pi.UiBuilder.OpenMainUi+=Open; framework.Update+=Update;
     }
-    private void Open()=>open=true;
+    private void Open(){LeavePhoto();open=true;}
     private void OnCommand(string command,string args)
     {
+        if(clean||hiddenForPhoto)LeavePhoto();
         switch(args.Trim().ToLowerInvariant()){
             case "2k": case "4k": case "6k": case "8k":
                 if(pending!=0||checking||transition.Busy||restoreUntil!=0){open=true;break;}
@@ -103,10 +106,16 @@ public sealed partial class Plugin : IDalamudPlugin
     private bool details;
     private void Draw()
     {
-        if(!open)return;
+        DrawStudio();
+        if(!open||clean||hiddenForPhoto)return;
         using var glass=new Glass();
         float u=Glass.U, width=MathF.Max(345,u*21);
-        ImGui.SetNextWindowSizeConstraints(new(width+28,0),new(width+28,Math.Max(320,ImGui.GetIO().DisplaySize.Y-30)));
+        var visibleArea=VisibleArea();
+        if(reposition && visibleArea.size.X>0){
+            ImGui.SetNextWindowPos(visibleArea.min+new Vector2(10,10));
+            reposition=false;
+        }
+        ImGui.SetNextWindowSizeConstraints(new(width+28,0),new(width+28,Math.Max(320,visibleArea.size.Y-30)));
         bool visible=ImGui.Begin("XIV Photo Studio",ref open,ImGuiWindowFlags.AlwaysAutoResize|ImGuiWindowFlags.NoTitleBar);
         try{
             if(!visible)return;
@@ -137,7 +146,7 @@ public sealed partial class Plugin : IDalamudPlugin
             Row("目標解像度",target);
             ImGui.BeginDisabled(busy||restoreFailed);
             for(int i=0;i<AspectLabels.Length;i++){
-                if(i!=0)ImGui.SameLine();
+                if(i%3!=0)ImGui.SameLine();
                 if(Glass.Button(AspectLabels[i],MathF.Floor((width-16)/3),settings.Aspect==i,1.7f)){
                     settings.Aspect=i;Save();
                 }
@@ -195,14 +204,14 @@ public sealed partial class Plugin : IDalamudPlugin
             ImGui.BeginDisabled(!Active&&pending==0);
             if(Glass.Button("還原 F9",width*.38f-6,false,2.25f))Request(1);
             ImGui.EndDisabled();
-            if(Glass.Button("隱藏面板拍照",width,false)){hiddenForPhoto=true;open=false;}
-            if(ImGui.IsItemHovered())ImGui.SetTooltip("按 F9 還原視窗及面板");
+            StudioControls(width,busy);
+            panelMin=ImGui.GetWindowPos();panelSize=ImGui.GetWindowSize();
         }finally{ImGui.End();}
     }
     private void Request(int target)
     {
         if(disposed)return;
-        if(target==1){pending=1;waitFrames=0;checking=false;return;}
+        if(target==1){LeavePhoto();DropCapture();pending=1;waitFrames=0;checking=false;return;}
         if(pending!=0||checking||restoreFailed||transition.Busy||restoreUntil!=0)return;
         if(Screen()==1&&!allowSwitch){status="全螢幕模式請先改用普通視窗模式。";return;}
         if(!Active)originalAspect=AspectSource();
@@ -213,6 +222,7 @@ public sealed partial class Plugin : IDalamudPlugin
             stable=false;checking=true;status="正在確認輸出…";return;
         }
         shader=DetectExternalShader();
+        DropCapture();
         pending=target;
         waitFrames=6;
         status="正在準備切換…";
@@ -221,6 +231,7 @@ public sealed partial class Plugin : IDalamudPlugin
     {
         if(disposed)return;
         bool gpose=client.IsGPosing;
+        UpdateStudio(gpose);
         if(gpose&&!wasGpose){open=true;shader=DetectExternalShader();}
         if(Presets.RestoreOnExit(wasGpose,gpose,settings.RestoreOnExit||transition.Owned||(pending>1&&Screen()==1),Active||pending>1)){
             Request(1);
@@ -325,12 +336,13 @@ public sealed partial class Plugin : IDalamudPlugin
         resize.Start(Environment.TickCount64,size,ClientSize(h));
         if(borderless && Output()!=size && GetForegroundWindow()==h)
             syncSent=SyncBorderless(h,size);
-        currentMode=mode;stable=false;
+        reposition=true;currentMode=mode;stable=false;
         monitor.Start(Environment.TickCount64,(uint)w,(uint)height);
         checking=true;status="等待輸出穩定…";
     }
     private void Restore()
     {
+        reposition=true;
         if(hiddenForPhoto){open=true;hiddenForPhoto=false;}
         if(!saved){currentMode=0;restoreFailed=false;status="已是原生大小。";return;}
         if(!IsWindow(hwnd))throw new InvalidOperationException("原本的視窗已關閉。");
@@ -386,6 +398,7 @@ public sealed partial class Plugin : IDalamudPlugin
     }
     public void Dispose()
     {
+        LeavePhoto();DropCapture();
         disposed=true;framework.Update-=Update;pi.UiBuilder.Draw-=Draw;pi.UiBuilder.OpenMainUi-=Open;commands.RemoveHandler("/photostudio");
         if(Active){try{EndSession();}catch{if(transition.Owned)try{config.Set(Dalamud.Game.Config.SystemConfigOption.ScreenMode,1u);}catch{}}}
     }
