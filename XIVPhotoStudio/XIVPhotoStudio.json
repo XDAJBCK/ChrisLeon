@@ -3,7 +3,7 @@
   "Name": "XIV Photo Studio",
   "InternalName": "XIVPhotoStudio",
   "IconUrl": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/icons/XIVPhotoStudio.png",
-  "AssemblyVersion": "1.8.0.0",
+  "AssemblyVersion": "1.8.0.1",
   "Description": "直向拍攝、即時預覽及構圖線。GPOSE 內 F8 切換拍照介面，F9 還原。",
   "Punchline": "原生、2K、4K、6K、8K",
   "ApplicableVersion": "any",

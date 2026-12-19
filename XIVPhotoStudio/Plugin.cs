@@ -23,6 +23,7 @@ public sealed partial class Plugin : IDalamudPlugin
     private readonly IDalamudPluginInterface pi;
     private readonly ICommandManager commands;
     private readonly IFramework framework;
+    private readonly IAddonLifecycle addons;
     private readonly IClientState client;
     private readonly IGameConfig config;
     private readonly ResizeCheck resize=new();
@@ -65,9 +66,9 @@ public sealed partial class Plugin : IDalamudPlugin
     private const int GWL_STYLE=-16, GWL_EXSTYLE=-20, VK_F9=0x78;
     private const long WS_CAPTION=0x00C00000L, WS_OVERLAPPEDWINDOW=0x00CF0000L, WS_POPUP=0x80000000L, WS_MAXIMIZE=0x01000000L, WS_MINIMIZE=0x20000000L;
     private const uint SWP_FLAGS=0x0034;
-    public Plugin(IDalamudPluginInterface pi, ICommandManager commands, IFramework framework, IClientState client, ITextureProvider textures, IGameConfig config)
+    public Plugin(IDalamudPluginInterface pi, ICommandManager commands, IFramework framework, IClientState client, ITextureProvider textures, IGameConfig config, IAddonLifecycle addons)
     {
-        this.config=config; this.client=client; this.textures=textures;
+        this.addons=addons; this.config=config; this.client=client; this.textures=textures;
         try{settings=pi.GetPluginConfig() as PhotoSettings ?? new PhotoSettings();}
         catch{settings=new PhotoSettings();}
         settings.Selected=Presets.Normalize(settings.Selected);

@@ -3,6 +3,8 @@ using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using Dalamud.Bindings.ImGui;
+using Dalamud.Game.Addon.Lifecycle;
+using Dalamud.Game.Addon.Lifecycle.AddonArgTypes;
 using Dalamud.Interface.Textures;
 using Dalamud.Interface.Textures.TextureWraps;
 using FFXIVClientStructs.FFXIV.Client.UI;
@@ -43,12 +45,17 @@ public sealed partial class Plugin
         ImGui.TextDisabled(client.IsGPosing?"F8 顯示介面  ·  F9 還原解像度":"進入 GPOSE 後可用 F8 隱藏介面");
     }
 
+    private void SkipNativeDraw(AddonEvent _, AddonArgs args){
+        if(clean && client.IsGPosing)args.PreventOriginal();
+    }
+
     private unsafe void EnterPhoto(){
         var ui=RaptureAtkModule.Instance();
         if(ui==null){status="暫時無法取得遊戲介面。";return;}
         oldUserHide=pi.UiBuilder.DisableUserUiHide;
         clean=true;
         try{
+            addons.RegisterListener(AddonEvent.PreDraw, SkipNativeDraw);
             pi.UiBuilder.DisableUserUiHide=true;
             ownedHud=ui->IsUiVisible;
             if(ownedHud)ui->SetUiVisibility(false);
@@ -62,6 +69,7 @@ public sealed partial class Plugin
         if(hiddenForPhoto){hiddenForPhoto=false;open=true;}
         if(!clean)return;
         clean=false;open=true;
+        addons.UnregisterListener(AddonEvent.PreDraw, SkipNativeDraw);
         pi.UiBuilder.DisableUserUiHide=oldUserHide;
         if(ownedHud){
             try{
