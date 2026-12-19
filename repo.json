@@ -1,21 +1,5 @@
 [
   {
-    "Name": "CL Tools",
-    "InternalName": "DMUScale",
-    "IconUrl": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/icons/CLTool.png",
-    "Author": "ChrisLeon",
-    "AssemblyVersion": "1.8.0.1",
-    "DalamudApiLevel": 15,
-    "ApplicableVersion": "any",
-    "Punchline": "Personal utility",
-    "Description": "/dmuscale",
-    "RepoUrl": "https://github.com/XDAJBCK/ChrisLeon",
-    "DownloadLinkInstall": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLTool/releases/DMUScale-1.8.0.1.zip",
-    "DownloadLinkUpdate": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLTool/releases/DMUScale-1.8.0.1.zip",
-    "DownloadLinkTesting": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLTool/releases/DMUScale-1.8.0.1.zip",
-    "LastUpdate": 1797509576
-  },
-  {
     "Name": "Lila Bloom",
     "Author": "ChrisLeon",
     "InternalName": "VoteNote",
@@ -65,5 +49,21 @@
     "DownloadLinkUpdate": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/PortraitStudio/releases/PortraitStudio-1.6.0.3.zip",
     "DownloadLinkTesting": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/PortraitStudio/releases/PortraitStudio-1.6.0.3.zip",
     "LastUpdate": 1797666226
+  },
+  {
+    "Name": "CL Tools",
+    "InternalName": "DMUScale",
+    "IconUrl": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/icons/CLTool.png",
+    "Author": "ChrisLeon",
+    "AssemblyVersion": "1.9.0.0",
+    "DalamudApiLevel": 15,
+    "ApplicableVersion": "any",
+    "Punchline": "Personal utility",
+    "Description": "/dmuscale",
+    "RepoUrl": "https://github.com/XDAJBCK/ChrisLeon",
+    "DownloadLinkInstall": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLTool/releases/DMUScale-1.9.0.0.zip",
+    "DownloadLinkUpdate": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLTool/releases/DMUScale-1.9.0.0.zip",
+    "DownloadLinkTesting": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLTool/releases/DMUScale-1.9.0.0.zip",
+    "LastUpdate": 1797675924
   }
 ]
