@@ -10,13 +10,42 @@ namespace PortraitStudio;
 public sealed partial class Plugin
 {
     private readonly Dictionary<string, float> defaults = [];
+    private static unsafe Vector3 Target(CharaViewPortrait* v) =>
+        new(v->CameraTarget.X, v->CameraTarget.Y, v->CameraTarget.Z);
+    private static unsafe Vector3 Position(CharaViewPortrait* v) =>
+        new(v->CameraPosition.X, v->CameraPosition.Y, v->CameraPosition.Z);
+
+    private static unsafe void PlaceCamera(CharaViewPortrait* v, Vector3 position, Vector3 target)
+    {
+        v->CameraPosition.X = position.X;
+        v->CameraPosition.Y = position.Y;
+        v->CameraPosition.Z = position.Z;
+        v->CameraTarget.X = target.X;
+        v->CameraTarget.Y = target.Y;
+        v->CameraTarget.Z = target.Z;
+        v->ApplyCameraPositions();
+    }
+
+    private static unsafe void Pan(CharaViewPortrait* v, float value, bool horizontal)
+    {
+        var target = Target(v);
+        var next = target;
+        if (horizontal) next.X = value; else next.Y = value;
+        PlaceCamera(v, next + (Position(v) - target), next);
+    }
+
     private unsafe void ReadDefaults(CharaViewPortrait* v)
     {
         var c = v->GetCharacter();
         if (c == null) return;
         defaults.Clear();
-        defaults["yaw"] = v->CameraYaw; defaults["pitch"] = v->CameraPitch;
-        defaults["dist"] = v->CameraDistance; defaults["x"] = v->CameraTarget.X; defaults["y"] = v->CameraTarget.Y;
+        if (PortraitCamera.TryRead(Position(v), Target(v), out var camera))
+        {
+            defaults["yaw"] = camera.Yaw;
+            defaults["pitch"] = camera.Pitch;
+            defaults["dist"] = camera.Distance;
+        }
+        defaults["x"] = v->CameraTarget.X; defaults["y"] = v->CameraTarget.Y;
         defaults["zoom"] = v->CameraZoom; defaults["rot"] = v->ImageRotation;
         defaults["hx"] = c->LookAt.BannerHeadDirection.X; defaults["hy"] = c->LookAt.BannerHeadDirection.Y;
         defaults["ex"] = c->LookAt.BannerEyeDirection.X; defaults["ey"] = c->LookAt.BannerEyeDirection.Y;
@@ -183,11 +212,18 @@ public sealed partial class Plugin
         {
             ImGui.TableSetupColumn("label", ImGuiTableColumnFlags.WidthFixed, 150);
             ImGui.TableSetupColumn("value");
-            Row("yaw", T("鏡頭水平角 (rad)", "Yaw (rad)", "水平角 (rad)"), v->CameraYaw, -MathF.PI, MathF.PI, n => v->SetCameraYawAndPitch(100 * (n - v->CameraYaw), 0));
-            Row("pitch", T("鏡頭垂直角 (rad)", "Pitch (rad)", "垂直角 (rad)"), v->CameraPitch, -MathF.PI / 2, MathF.PI / 2, n => v->SetCameraYawAndPitch(0, 100 * (n - v->CameraPitch)));
-            Row("dist", T("鏡頭距離", "Distance", "距離"), v->CameraDistance, .5f, 2, n => v->SetCameraDistance(100 * (n - v->CameraDistance)));
-            Row("x", T("鏡頭 X", "Camera X", "カメラ X"), v->CameraTarget.X, -65504, 65504, n => v->SetCameraXAndY(1000 * (n - v->CameraTarget.X), 0), sliderMin: -2f, sliderMax: 2f);
-            Row("y", T("鏡頭 Y", "Camera Y", "カメラ Y"), v->CameraTarget.Y, -65504, 65504, n => v->SetCameraXAndY(0, 1000 * (n - v->CameraTarget.Y)), sliderMin: -2f, sliderMax: 2f);
+            var target = Target(v);
+            if (PortraitCamera.TryRead(Position(v), target, out var camera))
+            {
+                Row("yaw", T("鏡頭水平角 (rad)", "Yaw (rad)", "水平角 (rad)"), camera.Yaw, -MathF.PI, MathF.PI,
+                    n => PlaceCamera(v, (camera with { Yaw = n }).Position(target), target));
+                Row("pitch", T("鏡頭垂直角 (rad)", "Pitch (rad)", "垂直角 (rad)"), camera.Pitch, -PortraitCamera.PitchLimit, PortraitCamera.PitchLimit,
+                    n => PlaceCamera(v, (camera with { Pitch = n }).Position(target), target));
+                Row("dist", T("鏡頭距離", "Distance", "距離"), camera.Distance, .5f, 2f,
+                    n => PlaceCamera(v, (camera with { Distance = n }).Position(target), target));
+            }
+            Row("x", T("鏡頭 X", "Camera X", "カメラ X"), v->CameraTarget.X, -65504, 65504, n => Pan(v, n, true), sliderMin: -2f, sliderMax: 2f);
+            Row("y", T("鏡頭 Y", "Camera Y", "カメラ Y"), v->CameraTarget.Y, -65504, 65504, n => Pan(v, n, false), sliderMin: -2f, sliderMax: 2f);
             Row("zoom", T("縮放", "Zoom", "ズーム"), v->CameraZoom, 0, 200, n => { v->SetCameraZoom((byte)n); a->CameraZoomSlider->SetValue((int)n); }, true);
             Row("rot", T("旋轉 (°)", "Rotation (°)", "回転 (°)"), v->ImageRotation, -90, 90, n => { v->ImageRotation = (short)n; a->ImageRotation->SetValue((int)n); }, true);
             var h = c->LookAt.BannerHeadDirection;
@@ -233,7 +269,7 @@ public sealed partial class Plugin
                 var sMax = sliderMax ?? max;
                 var sliderVal = value;
                 ImGui.SetNextItemWidth(sliderWidth);
-                if (ImGui.SliderFloat("##slider", ref sliderVal, sMin, sMax, "", ImGuiSliderFlags.NoInput | ImGuiSliderFlags.AlwaysClamp))
+                if (ImGui.SliderFloat("##slider", ref sliderVal, sMin, sMax, "", ImGuiSliderFlags.NoInput | ImGuiSliderFlags.NoRoundToFormat | ImGuiSliderFlags.AlwaysClamp))
                 {
                     next = sliderVal;
                     changed = true;
@@ -275,7 +311,7 @@ public sealed partial class Plugin
             ImGui.TextUnformatted($"{target:F3} / {scrub.Total}");
             ImGui.SetCursorPosY(y + 2 * ImGui.GetFrameHeightWithSpacing());
             ImGui.SetNextItemWidth(-1);
-            if (ImGui.SliderFloat("##position", ref target, 0, scrub.Total, "", ImGuiSliderFlags.AlwaysClamp))
+            if (ImGui.SliderFloat("##position", ref target, 0, scrub.Total, "", ImGuiSliderFlags.NoRoundToFormat | ImGuiSliderFlags.AlwaysClamp))
                 scrub.Retarget(target);
         }
         finally { ImGui.PopID(); }
@@ -349,7 +385,7 @@ public sealed partial class Plugin
             var dragged = scrub.Target ?? time;
             ImGui.BeginDisabled(max <= 0);
             ImGui.SetNextItemWidth(-1);
-            if (ImGui.SliderFloat("##position", ref dragged, 0, Math.Max(1, max), "", ImGuiSliderFlags.AlwaysClamp))
+            if (ImGui.SliderFloat("##position", ref dragged, 0, Math.Max(1, max), "", ImGuiSliderFlags.NoRoundToFormat | ImGuiSliderFlags.AlwaysClamp))
             {
                 firstChange = !scrub.Active;
                 scrub.Move(pose, max, dragged);

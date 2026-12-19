@@ -2,6 +2,24 @@ using PortraitStudio;
 using System.Buffers.Binary;
 
 var count=0;
+var cameraTarget = new System.Numerics.Vector3(-1.6f,.410f,.13f);
+foreach (var yaw in new[] {-MathF.PI,-2f,0f,2f,MathF.PI})
+foreach (var pitch in new[] {-PortraitCamera.PitchLimit,0f,PortraitCamera.PitchLimit})
+foreach (var distance in new[] {.5f,1.099f,2f})
+{
+    var requested = new PortraitCamera(yaw,pitch,distance);
+    var position = requested.Position(cameraTarget);
+    for (int repeat=0; repeat<100; repeat++)
+    {
+        if (!PortraitCamera.TryRead(position,cameraTarget,out var actual) ||
+            MathF.Abs(MathF.IEEERemainder(actual.Yaw-yaw,MathF.Tau))>.0001f ||
+            MathF.Abs(actual.Pitch-pitch)>.0001f || MathF.Abs(actual.Distance-distance)>.0001f)
+            throw new Exception("Camera changed while holding a slider");
+        position = (actual with { Distance = distance }).Position(cameraTarget);
+    }
+}
+Check(!PortraitCamera.TryRead(cameraTarget,cameraTarget,out _),"ignore degenerate camera");
+Check(!PortraitCamera.TryRead(new(float.NaN,0,0),cameraTarget,out _),"ignore nonfinite camera");
 var scrub=new FrameScrub();
 foreach(var frame in new[]{280f,160f,79.5f,0f}){
     scrub.Move(10,416,frame);
