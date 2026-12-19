@@ -32,25 +32,6 @@
     "LastUpdate": 1797663385
   },
   {
-    "Name": "Portrait Studio",
-    "InternalName": "PortraitStudio",
-    "IconUrl": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/icons/PortraitStudio.png",
-    "Author": "ChrisLeon",
-    "AssemblyVersion": "1.6.0.3",
-    "DalamudApiLevel": 15,
-    "ApplicableVersion": "any",
-    "Punchline": "收藏及編輯肖像。",
-    "Description": "收藏及編輯肖像。指令 /portraitstudio",
-    "RepoUrl": "https://github.com/XDAJBCK/ChrisLeon",
-    "Tags": [
-      "portrait"
-    ],
-    "DownloadLinkInstall": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/PortraitStudio/releases/PortraitStudio-1.6.0.3.zip",
-    "DownloadLinkUpdate": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/PortraitStudio/releases/PortraitStudio-1.6.0.3.zip",
-    "DownloadLinkTesting": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/PortraitStudio/releases/PortraitStudio-1.6.0.3.zip",
-    "LastUpdate": 1797666226
-  },
-  {
     "Name": "CL Tools",
     "InternalName": "DMUScale",
     "IconUrl": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/icons/CLTool.png",
@@ -65,5 +46,24 @@
     "DownloadLinkUpdate": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLTool/releases/DMUScale-1.9.0.0.zip",
     "DownloadLinkTesting": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLTool/releases/DMUScale-1.9.0.0.zip",
     "LastUpdate": 1797675924
+  },
+  {
+    "Name": "Portrait Studio",
+    "InternalName": "PortraitStudio",
+    "IconUrl": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/icons/PortraitStudio.png",
+    "Author": "ChrisLeon",
+    "AssemblyVersion": "1.6.0.4",
+    "DalamudApiLevel": 15,
+    "ApplicableVersion": "any",
+    "Punchline": "收藏及編輯肖像。",
+    "Description": "收藏及編輯肖像。指令 /portraitstudio",
+    "RepoUrl": "https://github.com/XDAJBCK/ChrisLeon",
+    "Tags": [
+      "portrait"
+    ],
+    "DownloadLinkInstall": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/PortraitStudio/releases/PortraitStudio-1.6.0.4.zip",
+    "DownloadLinkUpdate": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/PortraitStudio/releases/PortraitStudio-1.6.0.4.zip",
+    "DownloadLinkTesting": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/PortraitStudio/releases/PortraitStudio-1.6.0.4.zip",
+    "LastUpdate": 1797676404
   }
 ]
