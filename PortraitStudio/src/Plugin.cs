@@ -160,6 +160,12 @@ public sealed partial class Plugin : IDalamudPlugin
         }
         var current = ((nint)s, s->OpenerEnabledGearsetIndex, (int)s->OpenType, (int)s->BannerEntry.BannerIndex);
         if (session == current && start != null) return;
+        if (start == null)
+        {
+            open = true;
+            selectSettings = false;
+            selectEditor = true;
+        }
         scrub.Reset(); nativeGesture=null; editing = null; session = current; start = PortraitPreset.FromState(); history.Clear(); gesture=null;
         originalDirty = s->HasDataChanged;
         ReadDefaults(s->CharaView);

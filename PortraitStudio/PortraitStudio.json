@@ -3,7 +3,7 @@
   "InternalName": "PortraitStudio",
   "IconUrl": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/icons/PortraitStudio.png",
   "Author": "ChrisLeon",
-  "AssemblyVersion": "1.6.0.0",
+  "AssemblyVersion": "1.6.0.1",
   "DalamudApiLevel": 15,
   "ApplicableVersion": "any",
   "Punchline": "收藏及編輯肖像。",
