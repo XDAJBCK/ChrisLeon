@@ -5,7 +5,7 @@
     <DalamudLibPath Condition="'$(DalamudLibPath)' == ''">$(APPDATA)/XIVLauncher/addon/Hooks/dev</DalamudLibPath>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../src/PoseLabel.cs;../src/PartyHistory.cs;../src/CollectionStore.cs;../src/PortraitPreset.cs;../src/Vectors.cs;../src/NumericControl.cs;../src/FrameScrub.cs;../src/ImportFlags.cs" />
+    <Compile Include="../src/PortraitCamera.cs;../src/PoseLabel.cs;../src/PartyHistory.cs;../src/CollectionStore.cs;../src/PortraitPreset.cs;../src/Vectors.cs;../src/NumericControl.cs;../src/FrameScrub.cs;../src/ImportFlags.cs" />
     <Reference Include="FFXIVClientStructs" HintPath="$(DalamudLibPath)/FFXIVClientStructs.dll"/>
     <Reference Include="InteropGenerator.Runtime" HintPath="$(DalamudLibPath)/InteropGenerator.Runtime.dll"/>
   </ItemGroup>
