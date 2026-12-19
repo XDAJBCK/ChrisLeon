@@ -48,7 +48,7 @@ public sealed partial class Plugin : IDalamudPlugin
         history.Add((p,dirty));
     }
     private readonly CommandInfo command;
-    private bool open, alias, selectEditor;
+    private bool open, alias, selectEditor, compact;
     private string status = "";
     private (nint State, int Gear, int Type, int Banner) session;
     private PortraitPreset? start;
@@ -112,9 +112,9 @@ public sealed partial class Plugin : IDalamudPlugin
         alias = false;
     }
 
-    private void Toggle() { open = !open; if (open) library.Refresh(); }
+    private void Toggle() { compact = false; open = !open; if (open) library.Refresh(); }
     private bool selectSettings;
-    private void OpenSettings() { open = true; selectSettings = true; }
+    private void OpenSettings() { compact = false; open = true; selectSettings = true; }
     private string T(string zh, string en, string ja) => config.Language switch { 1 => en, 2 => ja, _ => zh };
     private void Save() => pi.SavePluginConfig(config);
     private unsafe bool Editor(out AgentBannerEditorState* s, out AddonBannerEditor* a)
@@ -155,16 +155,16 @@ public sealed partial class Plugin : IDalamudPlugin
         if (!Editor(out var s, out _))
         {
             var addon = gui.GetAddonByName("BannerEditor");
-            if (addon.IsNull || !addon.IsVisible) { scrub.Reset(); start = null; history.Clear(); gesture=null; session = default; }
+            if (addon.IsNull || !addon.IsVisible) { compact = false; scrub.Reset(); start = null; history.Clear(); gesture=null; session = default; }
             return;
         }
         var current = ((nint)s, s->OpenerEnabledGearsetIndex, (int)s->OpenType, (int)s->BannerEntry.BannerIndex);
         if (session == current && start != null) return;
         if (start == null)
         {
-            open = true;
+            compact = !open;
+            selectEditor = open;
             selectSettings = false;
-            selectEditor = true;
         }
         scrub.Reset(); nativeGesture=null; editing = null; session = current; start = PortraitPreset.FromState(); history.Clear(); gesture=null;
         originalDirty = s->HasDataChanged;

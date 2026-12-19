@@ -22,6 +22,71 @@ public sealed partial class Plugin
         defaults["time"]=v->GetAnimationTime();
     }
 
+    private unsafe void UndoButton(string label)
+    {
+        ImGui.BeginDisabled(history.Count == 0);
+        if (ImGui.Button(label) && history.Count > 0 && Editor(out var s, out _))
+        {
+            var previous = history[^1];
+            if (Apply(previous.Preset, ImportFlags.All, false))
+            {
+                history.RemoveAt(history.Count - 1);
+                if (status == AppliedText) s->SetHasChanged(previous.Dirty);
+            }
+        }
+        ImGui.EndDisabled();
+    }
+
+    private unsafe void DrawCompactEditor()
+    {
+        var native = gui.GetAddonByName("BannerEditor");
+        if (native.IsNull || !native.IsReady || !native.IsVisible) return;
+        var addon = (FFXIVClientStructs.FFXIV.Client.UI.AddonBannerEditor*)native.Address;
+        var vp = ImGui.GetMainViewport();
+        var style = ImGui.GetStyle();
+        float gap = style.ItemSpacing.X;
+        float width = Math.Min(vp.Size.X, ImGui.GetFontSize() * 18);
+        float height = Math.Min(vp.Size.Y, PanelHeight() + ImGui.GetFrameHeightWithSpacing() + 2 * style.WindowPadding.Y);
+        float left = addon->X - width - gap;
+        float right = addon->X + addon->GetScaledWidth(true) + gap;
+        float x = left, y = addon->Y;
+        if (left < 0)
+        {
+            if (right + width <= vp.Size.X) x = right;
+            else
+            {
+                x = addon->X;
+                float below = addon->Y + addon->GetScaledHeight(true) + gap;
+                y = below + height <= vp.Size.Y ? below : addon->Y - height - gap;
+            }
+        }
+        ImGui.SetNextWindowPos(vp.Pos + new Vector2(Math.Clamp(x, 0, vp.Size.X-width), Math.Clamp(y, 0, vp.Size.Y-height)));
+        ImGui.SetNextWindowSize(new Vector2(width,height));
+        bool show = ImGui.Begin("###PortraitStudioQuickEdit", ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.NoMove |
+            ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.NoFocusOnAppearing);
+        try
+        {
+            if (!show) return;
+            ImGui.BeginDisabled(!Editor(out var state,out _));
+            UndoButton(T("撤銷","Undo","元に戻す"));
+            ImGui.EndDisabled();
+            ImGui.SameLine();
+            if (ImGui.Button(T("完整編輯","Full editor","詳細編集")))
+            {
+                compact = false;
+                open = selectEditor = true;
+                scrub.Reset();
+                return;
+            }
+            ImGui.SameLine();
+            if (ImGui.Button("×##dismiss")) { compact = false; scrub.Reset(); return; }
+            if (Editor(out state,out _)) DrawTimeline(state->CharaView);
+            else if (scrub.Active) PendingSlider();
+            else ImGui.TextDisabled(T("等待動作載入…","Loading pose…","読み込み中…"));
+        }
+        finally { ImGui.End(); }
+    }
+
     private float editorHeight;
     private void EditPage()
     {
@@ -48,17 +113,7 @@ public sealed partial class Plugin
         if (ImGui.Button(T("重設整個肖像","Reset portrait","全体をリセット")))
         { Apply(start, ImportFlags.All); if (status == AppliedText) s->SetHasChanged(originalDirty); }
         ImGui.SameLine();
-        ImGui.BeginDisabled(history.Count == 0);
-        if (ImGui.Button(T("撤銷上一步","Undo last edit","ひとつ戻す")) && history.Count > 0)
-        {
-            var previous = history[^1];
-            if (Apply(previous.Preset, ImportFlags.All, false))
-            {
-                history.RemoveAt(history.Count - 1);
-                if (status == AppliedText) s->SetHasChanged(previous.Dirty);
-            }
-        }
-        ImGui.EndDisabled();
+        UndoButton(T("撤銷上一步","Undo last edit","ひとつ戻す"));
         ImGui.SameLine();
         if (ImGui.Button(T("另存至收藏","Save as new preset","別名で保存")))
         {

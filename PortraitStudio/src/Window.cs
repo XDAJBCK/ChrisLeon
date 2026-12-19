@@ -19,7 +19,7 @@ public sealed partial class Plugin
             FinishPreviews();
             dialogs.Draw();
             if (!ImGui.IsMouseDown(ImGuiMouseButton.Left) || ImGui.IsMouseClicked(ImGuiMouseButton.Left)) gesture = null;
-            if (!open || ImGui.IsMouseClicked(ImGuiMouseButton.Left)) scrub.Reset();
+            if ((!open && !compact) || ImGui.IsMouseClicked(ImGuiMouseButton.Left)) scrub.Reset();
             TrackSession();
             TrackNativeEdit();
             if (Environment.TickCount64 >= nextDuty)
@@ -30,6 +30,7 @@ public sealed partial class Plugin
             }
             Overlay();
             if (config.Grid) Guides();
+            if (compact && !open) DrawCompactEditor();
             if (!open) return;
             using var theme = new Glass();
             ImGui.SetNextWindowSize(new Vector2(790, 690), ImGuiCond.FirstUseEver);
