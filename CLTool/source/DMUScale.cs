@@ -105,6 +105,13 @@ public sealed class Plugin : IDalamudPlugin, IDisposable
     private readonly Settings cfg;
     private readonly IGameGui gui;
 
+    private readonly LocalAuthorization authorization;
+    private readonly IGameInteropProvider interop;
+    private readonly IPluginLog log;
+    private bool active;
+    private string password = "";
+    private string message = "";
+    private System.Threading.Tasks.Task<string>? verification;
     private bool show;
     private bool loaded;
     private uint clockAction;
@@ -152,6 +159,23 @@ public sealed class Plugin : IDalamudPlugin, IDisposable
         cfg.Holes = false;
         cfg.Mask &= Effects.All;
 
+        this.interop = interop;
+        this.log = log;
+        authorization = new LocalAuthorization(pi.GetPluginConfigDirectory());
+        if (authorization.IsRemembered()) Activate();
+        else show = true;
+
+        commands.AddHandler(Cmd, new CommandInfo(Handle)
+        {
+            HelpMessage = "CL Tools  /dmuscale on | off | test"
+        });
+        pi.UiBuilder.Draw += Draw;
+        pi.UiBuilder.OpenConfigUi += Open;
+    }
+
+    private unsafe void Activate()
+    {
+        if (active) return;
         try
         {
             hook = interop.HookFromAddress<ActionEffectHandler.Delegates.Receive>(
@@ -166,13 +190,8 @@ public sealed class Plugin : IDalamudPlugin, IDisposable
             log.Error(exception, "CL Tools effect listener unavailable");
         }
 
-        commands.AddHandler(Cmd, new CommandInfo(Handle)
-        {
-            HelpMessage = "CL Tools  /dmuscale on | off | test"
-        });
-        pi.UiBuilder.Draw += Draw;
-        pi.UiBuilder.OpenConfigUi += Open;
         framework.Update += Update;
+        active = true;
     }
 
     private void Open()
@@ -182,6 +201,7 @@ public sealed class Plugin : IDalamudPlugin, IDisposable
 
     private void Handle(string cmd, string args)
     {
+        if (!active) { Open(); return; }
         string text = args.Trim().ToLowerInvariant();
         if (text == "test")
         {
@@ -203,8 +223,49 @@ public sealed class Plugin : IDalamudPlugin, IDisposable
         show = !show;
     }
 
+    private void DrawAuthorization()
+    {
+        if (verification is { IsCompleted: true })
+        {
+            try { message = verification.GetAwaiter().GetResult(); }
+            catch (Exception) { message = "未能保存授權，請檢查設定目錄是否可寫入，再試一次。"; }
+            verification = null;
+            if (message.Length == 0)
+            {
+                show = false;
+                Activate();
+                return;
+            }
+        }
+        if (!show) return;
+        bool visible = ImGui.Begin("CL Tools — Authorization", ref show, ImGuiWindowFlags.AlwaysAutoResize);
+        try
+        {
+            if (!visible) return;
+            ImGui.TextColored(new Vector4(0.93f, 0.73f, 0.96f, 1f), "首次解鎖後，此 Windows 使用者會自動記住授權。");
+            ImGui.BeginDisabled(verification != null);
+            bool enter = ImGui.InputText("Password", ref password, 256, ImGuiInputTextFlags.EnterReturnsTrue);
+            bool unlock = ImGui.Button("Unlock");
+            ImGui.EndDisabled();
+            if ((enter || unlock) && verification == null)
+            {
+                string submitted = password;
+                password = "";
+                message = "驗證中…";
+                verification = System.Threading.Tasks.Task.Run(() => authorization.Unlock(submitted));
+            }
+            if (message.Length != 0) ImGui.TextUnformatted(message);
+        }
+        finally { ImGui.End(); }
+    }
+
     private void Draw()
     {
+        if (!active)
+        {
+            DrawAuthorization();
+            return;
+        }
         DrawHoles();
         if (!show)
         {
@@ -220,7 +281,7 @@ public sealed class Plugin : IDalamudPlugin, IDisposable
                 return;
             }
 
-            ImGui.Text($"CL Tools 1.8.0 · ChrisLeon · 地圖 {client.TerritoryType}");
+            ImGui.Text($"CL Tools 1.9.0 · ChrisLeon · 地圖 {client.TerritoryType}");
             ImGui.Text($"偵測到 {matched} · 已調整 {changed.Count} · 練習模型 {simulated}");
             ImGui.Text(!loaded
                 ? "AnoMech 未載入"
@@ -552,6 +613,7 @@ public sealed class Plugin : IDalamudPlugin, IDisposable
         pi.UiBuilder.OpenConfigUi -= Open;
         commands.RemoveHandler(Cmd);
 
+        if (!active) return;
         if (framework.IsInFrameworkUpdateThread)
         {
             Tick(active: false);

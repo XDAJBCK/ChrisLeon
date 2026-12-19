@@ -10,10 +10,10 @@
     <ProduceReferenceAssembly>false</ProduceReferenceAssembly>
     <AssemblyName>DMUScale</AssemblyName>
     <RootNamespace>DMUScale</RootNamespace>
-    <Version>1.8.0.1</Version>
-    <AssemblyVersion>1.8.0.1</AssemblyVersion>
-    <FileVersion>1.8.0.1</FileVersion>
-    <InformationalVersion>1.8.0.1</InformationalVersion>
+    <Version>1.9.0.0</Version>
+    <AssemblyVersion>1.9.0.0</AssemblyVersion>
+    <FileVersion>1.9.0.0</FileVersion>
+    <InformationalVersion>1.9.0.0</InformationalVersion>
     <Company>ChrisLeon</Company>
     <Product>DMUScale</Product>
     <Copyright>© 2026 ChrisLeon. All rights reserved.</Copyright>
