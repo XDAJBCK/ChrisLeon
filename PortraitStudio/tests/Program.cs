@@ -2,6 +2,12 @@ using PortraitStudio;
 using System.Buffers.Binary;
 
 var count=0;
+var renderWait = new PortraitRenderWait();
+Check(!renderWait.Observe(0, 0) && !renderWait.Observe(0, 500), "background alone does not qualify");
+Check(!renderWait.Observe(10, 520) && !renderWait.Observe(10, 530) && !renderWait.Observe(10, 540), "wait beyond first drawable frames");
+Check(renderWait.Observe(10, 680), "accept settled character");
+Check(!renderWait.Observe(11, 700) && !renderWait.Observe(11, 900), "replacement model needs its own frames");
+Check(!renderWait.Observe(0, 920) && !renderWait.Observe(11, 1000), "visibility interruption restarts wait");
 var member = new CachedPortraitData("Test", 42, 0, 33, "AST", DateTime.Now);
 var late = member.WithFullData(null, null);
 Check(late.NeedsFullDataFetchAttempt && late.State == FetchState.WaitingDelay,"retry missing duty data");

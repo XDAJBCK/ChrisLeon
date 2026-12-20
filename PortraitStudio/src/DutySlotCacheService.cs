@@ -17,7 +17,8 @@ internal sealed unsafe class DutySlotCacheService : IDisposable
     private readonly CachedPortraitData?[] cache = new CachedPortraitData?[8];
     private readonly ReaderWriterLockSlim cacheLock = new(LockRecursionPolicy.NoRecursion);
     private int nextSlot, nextImageSlot;
-    private bool manualRefresh;
+    private readonly PortraitRenderWait[] renderWait = new PortraitRenderWait[8];
+    private bool manualRefresh, wasBannerActive;
     private uint? cachedTerritory;
     private readonly IClientState client;
     private readonly SemaphoreSlim imageSaveSemaphore = new(2, 2);
@@ -104,6 +105,7 @@ internal sealed unsafe class DutySlotCacheService : IDisposable
             cacheLock.ExitWriteLock();
         }
 
+        Array.Clear(renderWait);
         manualRefresh = false;
         SafeDeleteFilesInDirectory(tempPortraitFolder, "*.png");
         SafeDeleteFilesInDirectory(tempPortraitFolder, "*.tmp");
@@ -167,9 +169,12 @@ internal sealed unsafe class DutySlotCacheService : IDisposable
 
         if (!isAgentValidNow || storage == null)
         {
+            if (manualRefresh || wasBannerActive) Array.Clear(renderWait);
+            wasBannerActive = false;
             manualRefresh = false;
             return;
         }
+        wasBannerActive = true;
         if (cachedTerritory != client.TerritoryType)
         {
             bool requested = manualRefresh;
@@ -199,6 +204,7 @@ internal sealed unsafe class DutySlotCacheService : IDisposable
                     SafeDeleteFile(cache[index]?.TemporaryImagePath);
                     entry = new(name, id, index, job, portraitDataService.GetClassJobAbbreviation(job), now);
                     cache[index] = entry;
+                    renderWait[index] = default;
                 }
                 if (selected < 0 && entry.NeedsFullDataFetchAttempt && now >= entry.LastBasicUpdateTimestamp &&
                     character.CharaView.CharaViewPortraitCharacterLoaded && character.CharaView.GetCharacter() != null)
@@ -238,7 +244,16 @@ internal sealed unsafe class DutySlotCacheService : IDisposable
             if (!character.CharaView.CharaViewPortraitCharacterLoaded ||
                 character.CharaView.ClientObjectId != entry.ClientObjectId ||
                 character.CharaView.PortraitCharacterData.ClassJobId != entry.ClassJobId ||
-                character.Name1.ToString() != entry.PlayerName) continue;
+                character.Name1.ToString() != entry.PlayerName)
+            {
+                renderWait[index] = default;
+                continue;
+            }
+            var actor = character.CharaView.GetCharacter();
+            var model = actor == null ? null : actor->GameObject.DrawObject;
+            bool drawable = character.CharaView.State == 6 && character.CharaView.CharacterVisible &&
+                model != null && model->IsVisible && actor->GameObject.IsReadyToDraw();
+            if (!renderWait[index].Observe(drawable ? (nint)model : 0, Environment.TickCount64)) continue;
             nextImageSlot = (index + 1) % cache.Length;
             CaptureImage(index, entry.ClientObjectId, data);
             break;

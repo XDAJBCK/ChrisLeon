@@ -56,7 +56,7 @@ internal sealed class DutyPortraitCaptureService
         var renderTargetManager = RenderTargetManager.Instance();
         if (renderTargetManager == null) return null;
 
-        var charaViewTexture = renderTargetManager->GetCharaViewTexture((uint)partySlotIndex);
+        var charaViewTexture = renderTargetManager->GetCharaViewTexture(characterData.CharaView.ClientObjectIndex);
         if (charaViewTexture == null || charaViewTexture->D3D11Texture2D == null) return null;
 
         var texture = (ID3D11Texture2D*)charaViewTexture->D3D11Texture2D;
