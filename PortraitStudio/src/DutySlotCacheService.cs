@@ -139,7 +139,7 @@ internal sealed unsafe class DutySlotCacheService : IDisposable
         finally { cacheLock.ExitWriteLock(); }
     }
 
-    private void OnFrameworkUpdate(IFramework _)
+    private void OnFrameworkUpdate(IFramework sender)
     {
         if (cachedTerritory != client.TerritoryType) cachedTerritory = null;
         if ((!manualRefresh && !isAutoCacheEnabled()) || disposeCts.IsCancellationRequested) return;
