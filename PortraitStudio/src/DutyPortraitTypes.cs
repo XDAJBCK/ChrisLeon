@@ -76,6 +76,7 @@ internal struct CachedPortraitData
     public readonly string ClassJobAbbreviation;
     public readonly DateTime Timestamp;
 
+    public DateTime NextImageAttempt { get; private set; }
     public FetchState State { get; private set; }
     public DateTime LastBasicUpdateTimestamp { get; private set; }
     public bool NeedsFullDataFetchAttempt { get; private set; }
@@ -113,6 +114,7 @@ internal struct CachedPortraitData
         DateTime timestamp,
         DateTime basicTimestamp)
     {
+        NextImageAttempt = original.NextImageAttempt;
         PlayerName = original.PlayerName;
         ClientObjectId = original.ClientObjectId;
         SlotIndex = original.SlotIndex;
@@ -128,26 +130,22 @@ internal struct CachedPortraitData
 
     public CachedPortraitData WithFullData(StolenPortraitInfo? fetchedData, string? imagePath)
     {
-        var newState = fetchedData != null ? FetchState.Succeeded : FetchState.Failed;
-        return new CachedPortraitData(
-            original: this,
-            fullData: fetchedData,
-            imagePath: imagePath,
-            needsFetch: false,
-            state: newState,
-            timestamp: DateTime.Now,
-            basicTimestamp: LastBasicUpdateTimestamp);
+        var data = fetchedData ?? FullPortraitData;
+        var path = fetchedData.HasValue ? imagePath : TemporaryImagePath;
+        bool retry = fetchedData == null;
+        return new(this, data, path, retry, data.HasValue ? FetchState.Succeeded : FetchState.WaitingDelay,
+            fetchedData.HasValue ? fetchedData.Value.Timestamp : Timestamp,
+            DateTime.Now.AddMilliseconds(400));
     }
 
-    public CachedPortraitData WithFetchQueued()
+    public CachedPortraitData WithImage(string? path)
     {
-        return new CachedPortraitData(
-            original: this,
-            fullData: FullPortraitData,
-            imagePath: TemporaryImagePath,
-            needsFetch: false,
-            state: FetchState.Queued,
-            timestamp: Timestamp,
-            basicTimestamp: LastBasicUpdateTimestamp);
+        var updated = this;
+        updated.TemporaryImagePath = path;
+        updated.NextImageAttempt = DateTime.Now.AddSeconds(1);
+        return updated;
     }
+
+    public CachedPortraitData RequestRefresh() =>
+        new(this, FullPortraitData, TemporaryImagePath, true, State, Timestamp, DateTime.MinValue);
 }

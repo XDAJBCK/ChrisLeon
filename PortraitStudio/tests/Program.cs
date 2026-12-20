@@ -2,6 +2,15 @@ using PortraitStudio;
 using System.Buffers.Binary;
 
 var count=0;
+var member = new CachedPortraitData("Test", 42, 0, 33, "AST", DateTime.Now);
+var late = member.WithFullData(null, null);
+Check(late.NeedsFullDataFetchAttempt && late.State == FetchState.WaitingDelay,"retry missing duty data");
+var captured = late.WithFullData(new StolenPortraitInfo(default,0,0,33,"AST"), null);
+Check(captured.FullPortraitData.HasValue && !captured.NeedsFullDataFetchAttempt,"retain data while preview loads");
+var waitingImage = captured.WithImage(null);
+Check(waitingImage.NextImageAttempt > DateTime.Now && waitingImage.FullPortraitData.HasValue,"throttle missing preview");
+var refreshed = waitingImage.WithImage("slot.png").RequestRefresh().WithFullData(null,"slot.png");
+Check(refreshed.FullPortraitData.HasValue && refreshed.TemporaryImagePath == "slot.png" && refreshed.NeedsFullDataFetchAttempt,"temporary refresh failure preserves cached portrait");
 var cameraTarget = new System.Numerics.Vector3(-1.6f,.410f,.13f);
 foreach (var yaw in new[] {-MathF.PI,-2f,0f,2f,MathF.PI})
 foreach (var pitch in new[] {-PortraitCamera.PitchLimit,0f,PortraitCamera.PitchLimit})

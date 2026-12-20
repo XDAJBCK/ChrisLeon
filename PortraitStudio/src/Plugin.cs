@@ -74,7 +74,7 @@ public sealed partial class Plugin : IDalamudPlugin
     }
 
     public Plugin(IPlayerState player, IDalamudPluginInterface pi, ICommandManager commands, IGameGui gui,
-        IDataManager data, ITextureProvider textures, ITextureReadbackProvider readback, IFramework framework, IPluginLog log)
+        IDataManager data, ITextureProvider textures, ITextureReadbackProvider readback, IFramework framework, IClientState client, IPluginLog log)
     {
         this.player = player; this.pi = pi; this.data = data;
         this.commands = commands;
@@ -87,7 +87,7 @@ public sealed partial class Plugin : IDalamudPlugin
         if (folderReady && !Directory.Exists(config.LibraryFolder)) config.LibraryFolder = "";
         dutyData = new DutyPortraitDataService(data, log, gui);
         dutyCapture = new DutyPortraitCaptureService(log, pi, gui, data, textures);
-        dutyCache = new DutySlotCacheService(log, framework, gui, dutyData, dutyCapture, pi, () => config.CacheParty);
+        dutyCache = new DutySlotCacheService(log, framework, gui, client, dutyData, dutyCapture, pi, () => config.CacheParty);
         dutyDisplay = new CachedPortraitDisplay(log, textures);
         command = new((_, _) => Toggle()) { HelpMessage = "Open Portrait Studio" };
         commands.AddHandler("/portraitstudio", command);

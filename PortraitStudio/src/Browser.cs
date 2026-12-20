@@ -39,6 +39,7 @@ public sealed partial class Plugin
     {
         FetchState.WaitingDelay => (FontAwesomeIcon.HourglassHalf, ImGuiColors.DalamudGrey, T("等待肖像載入中…","Waiting for portrait to settle...","読み込み待機中…")),
         FetchState.Queued or FetchState.InFlight => (FontAwesomeIcon.Sync, ImGuiColors.DalamudYellow, T("正在讀取肖像資料…","Fetching portrait data...","ポートレート取得中…")),
+        FetchState.Succeeded when entry.TemporaryImagePath == null => (FontAwesomeIcon.HourglassHalf, ImGuiColors.DalamudYellow, T("已取得肖像設定，等待預覽圖","Portrait data ready; waiting for preview","設定取得済み・画像待機中")),
         FetchState.Succeeded => (FontAwesomeIcon.CheckCircle, ImGuiColors.ParsedGreen, T("已擷取完整肖像","Portrait cached","取得済み")),
         _ => (FontAwesomeIcon.TimesCircle, ImGuiColors.DalamudRed, T("讀取失敗","Failed to fetch portrait","取得失敗"))
     };

@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using Dalamud.Plugin;
 using Dalamud.Plugin.Services;
 using FFXIVClientStructs.FFXIV.Client.UI.Agent;
@@ -17,18 +16,21 @@ internal sealed unsafe class DutySlotCacheService : IDisposable
 
     private readonly CachedPortraitData?[] cache = new CachedPortraitData?[8];
     private readonly ReaderWriterLockSlim cacheLock = new(LockRecursionPolicy.NoRecursion);
-    private readonly ConcurrentQueue<int> pendingFullDataQueue = new();
+    private int nextSlot, nextImageSlot;
+    private bool manualRefresh;
+    private uint? cachedTerritory;
+    private readonly IClientState client;
     private readonly SemaphoreSlim imageSaveSemaphore = new(2, 2);
     private readonly CancellationTokenSource disposeCts = new();
     private readonly string tempPortraitFolder;
 
-    private static readonly TimeSpan FetchDelay = TimeSpan.FromMilliseconds(750);
     private bool subscribed;
 
     public DutySlotCacheService(
         IPluginLog log,
         IFramework? framework,
         IGameGui gameGui,
+        IClientState client,
         DutyPortraitDataService portraitDataService,
         DutyPortraitCaptureService portraitCaptureService,
         IDalamudPluginInterface pluginInterface,
@@ -37,6 +39,7 @@ internal sealed unsafe class DutySlotCacheService : IDisposable
         this.log = log;
         this.framework = framework;
         this.gameGui = gameGui;
+        this.client = client;
         this.portraitDataService = portraitDataService;
         this.portraitCaptureService = portraitCaptureService;
         this.isAutoCacheEnabled = isAutoCacheEnabled;
@@ -101,7 +104,7 @@ internal sealed unsafe class DutySlotCacheService : IDisposable
             cacheLock.ExitWriteLock();
         }
 
-        while (pendingFullDataQueue.TryDequeue(out _)) { }
+        manualRefresh = false;
         SafeDeleteFilesInDirectory(tempPortraitFolder, "*.png");
         SafeDeleteFilesInDirectory(tempPortraitFolder, "*.tmp");
     }
@@ -126,40 +129,20 @@ internal sealed unsafe class DutySlotCacheService : IDisposable
 
         if (storage == null) return;
 
-        var now = DateTime.Now;
-        for (int i = 0; i < 8; i++)
+        manualRefresh = true;
+        cacheLock.EnterWriteLock();
+        try
         {
-            cacheLock.EnterWriteLock();
-            try
-            {
-                ref var characterData = ref storage->Characters[i];
-                var objectId = characterData.CharaView.ClientObjectId;
-                byte classJobId = characterData.CharaView.PortraitCharacterData.ClassJobId;
-                bool isPopulated = objectId != 0 && objectId != 0xE0000000 && classJobId > 0;
-                if (!isPopulated) continue;
-
-                SafeDeleteFile(cache[i]?.TemporaryImagePath);
-                string name = characterData.Name1.ToString();
-                name = string.IsNullOrEmpty(name) ? "???" : name;
-                string jobAbbr = portraitDataService.GetClassJobAbbreviation(classJobId);
-                var entry = new CachedPortraitData(name, objectId, i, classJobId, jobAbbr, now).WithFetchQueued();
-                cache[i] = entry;
-                pendingFullDataQueue.Enqueue(i);
-            }
-            catch (Exception ex)
-            {
-                log.Warning(ex, $"Error during manual refresh for duty slot {i + 1}.");
-            }
-            finally
-            {
-                cacheLock.ExitWriteLock();
-            }
+            for (int i = 0; i < cache.Length; i++)
+                if (cache[i] is { } entry) cache[i] = entry.RequestRefresh();
         }
+        finally { cacheLock.ExitWriteLock(); }
     }
 
     private void OnFrameworkUpdate(IFramework _)
     {
-        if (!isAutoCacheEnabled() || disposeCts.IsCancellationRequested) return;
+        if (cachedTerritory != client.TerritoryType) cachedTerritory = null;
+        if ((!manualRefresh && !isAutoCacheEnabled()) || disposeCts.IsCancellationRequested) return;
 
         Storage* storage = null;
         bool isAgentValidNow = false;
@@ -182,252 +165,153 @@ internal sealed unsafe class DutySlotCacheService : IDisposable
             isAgentValidNow = false;
         }
 
-        if (!isAgentValidNow || storage == null) return;
+        if (!isAgentValidNow || storage == null)
+        {
+            manualRefresh = false;
+            return;
+        }
+        if (cachedTerritory != client.TerritoryType)
+        {
+            bool requested = manualRefresh;
+            ClearCache();
+            manualRefresh = requested;
+            cachedTerritory = client.TerritoryType;
+        }
 
-        DateTime currentTime = DateTime.Now;
-        for (int i = 0; i < 8; i++)
+        // Rotate the first slot checked so later members also get an export attempt.
+        int selected = -1;
+        var now = DateTime.Now;
+        cacheLock.EnterWriteLock();
+        try
+        {
+            for (int offset = 0; offset < cache.Length; offset++)
+            {
+                int index = (nextSlot + offset) % cache.Length;
+                ref var character = ref storage->Characters[index];
+                uint id = character.CharaView.ClientObjectId;
+                byte job = character.CharaView.PortraitCharacterData.ClassJobId;
+                if (id == 0 || id == 0xE0000000 || job == 0) continue;
+                string name = character.Name1.ToString();
+                if (string.IsNullOrWhiteSpace(name)) continue;
+                if (cache[index] is not { } entry || entry.ClientObjectId != id ||
+                    entry.ClassJobId != job || entry.PlayerName != name)
+                {
+                    SafeDeleteFile(cache[index]?.TemporaryImagePath);
+                    entry = new(name, id, index, job, portraitDataService.GetClassJobAbbreviation(job), now);
+                    cache[index] = entry;
+                }
+                if (selected < 0 && entry.NeedsFullDataFetchAttempt && now >= entry.LastBasicUpdateTimestamp &&
+                    character.CharaView.CharaViewPortraitCharacterLoaded && character.CharaView.GetCharacter() != null)
+                    selected = index;
+            }
+        }
+        finally { cacheLock.ExitWriteLock(); }
+        if (selected < 0) return;
+        nextSlot = (selected + 1) % cache.Length;
+        var result = portraitDataService.TryGetDutyPortraitData(selected, out _);
+        cacheLock.EnterWriteLock();
+        try
+        {
+            if (cache[selected] is { } entry)
+            {
+                if (result.HasValue) SafeDeleteFile(entry.TemporaryImagePath);
+                cache[selected] = entry.WithFullData(result, result.HasValue ? null : entry.TemporaryImagePath);
+            }
+        }
+        finally { cacheLock.ExitWriteLock(); }
+    }
+
+    // Texture readback stays on the same draw callback as the original implementation.
+    public void ProcessPendingImages()
+    {
+        if (disposeCts.IsCancellationRequested || (!isAutoCacheEnabled() && !manualRefresh)) return;
+        var agent = gameGui.GetAgentById((int)AgentId.BannerParty);
+        if (agent.IsNull || !agent.IsAgentActive || cachedTerritory != client.TerritoryType) return;
+        var storage = ((AgentBannerInterface*)agent.Address)->Data;
+        if (storage == null) return;
+        for (int offset = 0; offset < cache.Length; offset++)
+        {
+            int index = (nextImageSlot + offset) % cache.Length;
+            if (cache[index] is not { FullPortraitData: { } data, TemporaryImagePath: null } entry ||
+                DateTime.Now < entry.NextImageAttempt) continue;
+            ref var character = ref storage->Characters[index];
+            if (!character.CharaView.CharaViewPortraitCharacterLoaded ||
+                character.CharaView.ClientObjectId != entry.ClientObjectId ||
+                character.CharaView.PortraitCharacterData.ClassJobId != entry.ClassJobId ||
+                character.Name1.ToString() != entry.PlayerName) continue;
+            nextImageSlot = (index + 1) % cache.Length;
+            CaptureImage(index, entry.ClientObjectId, data);
+            break;
+        }
+    }
+
+    private void CaptureImage(int slotIndex, uint cachedObjectId, StolenPortraitInfo fetchedData)
+    {
+        string? intendedImagePath = null;
+        bool shouldAttemptSave = false;
+        byte[]? pixelDataForSave = null;
+        int imageWidth = 0, imageHeight = 0;
+
+        using var image = portraitCaptureService.CreateCompositedDutyPortraitImage(
+            slotIndex,
+            fetchedData.BannerFrame,
+            fetchedData.BannerDecoration);
+        if (image != null)
+        {
+            shouldAttemptSave = true;
+            var timestamp = DateTime.UtcNow.Ticks;
+            var filename = $"{cachedObjectId}_{timestamp}.png";
+            intendedImagePath = Path.Combine(tempPortraitFolder, filename);
+
+            try
+            {
+                imageWidth = image.Width;
+                imageHeight = image.Height;
+                pixelDataForSave = new byte[4 * imageWidth * imageHeight];
+                image.CopyPixelDataTo(pixelDataForSave);
+            }
+            catch (Exception ex)
+            {
+                log.Error(ex, $"Failed during pixel copy for image: {intendedImagePath}");
+                intendedImagePath = null;
+                shouldAttemptSave = false;
+                pixelDataForSave = null;
+            }
+        }
+
+        if (shouldAttemptSave && pixelDataForSave != null && !string.IsNullOrEmpty(intendedImagePath))
+        {
+            var capturedLog = log;
+            var capturedPath = intendedImagePath;
+            var capturedPixelData = pixelDataForSave;
+            var capturedWidth = imageWidth;
+            var capturedHeight = imageHeight;
+            var capturedSemaphore = imageSaveSemaphore;
+            var capturedToken = disposeCts.Token;
+
+            Task.Run(() => DutyPortraitCaptureService.SaveImageInBackgroundAsync(
+                capturedLog,
+                capturedPath,
+                capturedPixelData,
+                capturedWidth,
+                capturedHeight,
+                capturedSemaphore,
+                capturedToken));
+        }
+
         {
             cacheLock.EnterWriteLock();
             try
             {
-                ProcessSlotBasicCheckAndQueue(i, storage, currentTime);
+                var currentCacheEntry = cache[slotIndex];
+                if (currentCacheEntry.HasValue && currentCacheEntry.Value.ClientObjectId == cachedObjectId)
+                {
+                    cache[slotIndex] = currentCacheEntry.Value.WithImage(intendedImagePath);
+                }
             }
             finally
             {
                 cacheLock.ExitWriteLock();
-            }
-        }
-    }
-
-    private void ProcessSlotBasicCheckAndQueue(int index, Storage* storage, DateTime currentTime)
-    {
-        try
-        {
-            ref var characterData = ref storage->Characters[index];
-            var objectId = characterData.CharaView.ClientObjectId;
-            byte classJobId = characterData.CharaView.PortraitCharacterData.ClassJobId;
-            bool isPopulated = objectId != 0 && objectId != 0xE0000000 && classJobId > 0;
-
-            var currentCacheEntry = cache[index];
-
-            if (isPopulated)
-            {
-                bool needsBasicUpdate =
-                    currentCacheEntry == null
-                    || currentCacheEntry.Value.ClientObjectId != objectId
-                    || currentCacheEntry.Value.ClassJobId != classJobId;
-                bool justUpdatedBasic = false;
-
-                if (needsBasicUpdate)
-                {
-                    SafeDeleteFile(currentCacheEntry?.TemporaryImagePath);
-                    string name = characterData.Name1.ToString();
-                    name = string.IsNullOrEmpty(name) ? "???" : name;
-
-                    string jobAbbr = portraitDataService.GetClassJobAbbreviation(classJobId);
-                    var newBasicEntry = new CachedPortraitData(
-                        name,
-                        objectId,
-                        index,
-                        classJobId,
-                        jobAbbr,
-                        currentTime);
-                    cache[index] = newBasicEntry;
-                    justUpdatedBasic = true;
-                    currentCacheEntry = newBasicEntry;
-                }
-
-                if (!justUpdatedBasic && currentCacheEntry.HasValue && currentCacheEntry.Value.NeedsFullDataFetchAttempt)
-                {
-                    if (currentTime - currentCacheEntry.Value.LastBasicUpdateTimestamp > FetchDelay)
-                    {
-                        if (pendingFullDataQueue.Count < 16)
-                        {
-                            pendingFullDataQueue.Enqueue(index);
-                            cache[index] = currentCacheEntry.Value.WithFetchQueued();
-                        }
-                    }
-                }
-            }
-            else if (currentCacheEntry != null)
-            {
-                SafeDeleteFile(currentCacheEntry?.TemporaryImagePath);
-                cache[index] = null;
-            }
-        }
-        catch (AccessViolationException avEx)
-        {
-            log.Warning(avEx, $"Access Violation during basic check/queue for slot {index + 1}. Clearing cache entry.");
-            SafeDeleteFile(cache[index]?.TemporaryImagePath);
-            cache[index] = null;
-        }
-        catch (Exception ex)
-        {
-            log.Error(ex, $"Unexpected error during basic check/queue for slot {index + 1}. Clearing cache entry.");
-            SafeDeleteFile(cache[index]?.TemporaryImagePath);
-            cache[index] = null;
-        }
-    }
-
-    public void ProcessPendingFullDataRequests()
-    {
-        if (disposeCts.IsCancellationRequested) return;
-
-        int processedCount = 0;
-        const int maxPerFrame = 1;
-        Storage* currentStorage = null;
-        bool isAgentValidNow = false;
-
-        try
-        {
-            var agentInterface = gameGui.GetAgentById((int)AgentId.BannerParty);
-            if (!agentInterface.IsNull && agentInterface.IsAgentActive)
-            {
-                var agentBannerInterface = (AgentBannerInterface*)agentInterface.Address;
-                if (agentBannerInterface->Data != null)
-                {
-                    currentStorage = agentBannerInterface->Data;
-                    isAgentValidNow = true;
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            log.Error(ex, "Exception checking agent validity on UI thread.");
-            isAgentValidNow = false;
-            currentStorage = null;
-        }
-
-        if (!isAgentValidNow)
-        {
-            while (pendingFullDataQueue.TryDequeue(out _)) { }
-            return;
-        }
-
-        while (processedCount < maxPerFrame && pendingFullDataQueue.TryDequeue(out int slotIndex))
-        {
-            processedCount++;
-            if (slotIndex < 0 || slotIndex >= 8) continue;
-
-            uint currentObjectIdInSlot = 0;
-            bool slotStillPopulatedAndValid = false;
-            try
-            {
-                if (currentStorage != null)
-                {
-                    ref var characterDataNow = ref currentStorage->Characters[slotIndex];
-                    currentObjectIdInSlot = characterDataNow.CharaView.ClientObjectId;
-                    byte classJobIdNow = characterDataNow.CharaView.PortraitCharacterData.ClassJobId;
-                    slotStillPopulatedAndValid =
-                        currentObjectIdInSlot != 0
-                        && currentObjectIdInSlot != 0xE0000000
-                        && classJobIdNow > 0;
-                }
-            }
-            catch (Exception ex)
-            {
-                log.Error(ex, $"Exception re-validating slot {slotIndex + 1} context on UI thread.");
-                slotStillPopulatedAndValid = false;
-                currentObjectIdInSlot = 0;
-            }
-
-            StolenPortraitInfo? fetchedData = null;
-            string? fetchErrorMessage = null;
-            bool performFetch = false;
-            uint cachedObjectId = 0;
-
-            cacheLock.EnterReadLock();
-            try
-            {
-                var cacheEntry = cache[slotIndex];
-                if (cacheEntry.HasValue
-                    && slotStillPopulatedAndValid
-                    && cacheEntry.Value.ClientObjectId == currentObjectIdInSlot)
-                {
-                    performFetch = true;
-                    cachedObjectId = cacheEntry.Value.ClientObjectId;
-                }
-            }
-            finally
-            {
-                cacheLock.ExitReadLock();
-            }
-
-            string? intendedImagePath = null;
-            bool shouldAttemptSave = false;
-            byte[]? pixelDataForSave = null;
-            int imageWidth = 0, imageHeight = 0;
-
-            if (performFetch && cachedObjectId != 0)
-            {
-                fetchedData = portraitDataService.TryGetDutyPortraitData(slotIndex, out fetchErrorMessage);
-
-                if (fetchedData != null || string.IsNullOrEmpty(fetchErrorMessage))
-                {
-                    using var image = portraitCaptureService.CreateCompositedDutyPortraitImage(
-                        slotIndex,
-                        fetchedData?.BannerFrame ?? 0,
-                        fetchedData?.BannerDecoration ?? 0);
-                    if (image != null)
-                    {
-                        shouldAttemptSave = true;
-                        var timestamp = DateTime.UtcNow.Ticks;
-                        var filename = $"{cachedObjectId}_{timestamp}.png";
-                        intendedImagePath = Path.Combine(tempPortraitFolder, filename);
-
-                        try
-                        {
-                            imageWidth = image.Width;
-                            imageHeight = image.Height;
-                            pixelDataForSave = new byte[4 * imageWidth * imageHeight];
-                            image.CopyPixelDataTo(pixelDataForSave);
-                        }
-                        catch (Exception ex)
-                        {
-                            log.Error(ex, $"Failed during pixel copy for image: {intendedImagePath}");
-                            intendedImagePath = null;
-                            shouldAttemptSave = false;
-                            pixelDataForSave = null;
-                        }
-                    }
-                }
-            }
-
-            if (shouldAttemptSave && pixelDataForSave != null && !string.IsNullOrEmpty(intendedImagePath))
-            {
-                var capturedLog = log;
-                var capturedPath = intendedImagePath;
-                var capturedPixelData = pixelDataForSave;
-                var capturedWidth = imageWidth;
-                var capturedHeight = imageHeight;
-                var capturedSemaphore = imageSaveSemaphore;
-                var capturedToken = disposeCts.Token;
-
-                Task.Run(() => DutyPortraitCaptureService.SaveImageInBackgroundAsync(
-                    capturedLog,
-                    capturedPath,
-                    capturedPixelData,
-                    capturedWidth,
-                    capturedHeight,
-                    capturedSemaphore,
-                    capturedToken));
-            }
-
-            if (performFetch)
-            {
-                cacheLock.EnterWriteLock();
-                try
-                {
-                    var currentCacheEntry = cache[slotIndex];
-                    if (currentCacheEntry.HasValue && currentCacheEntry.Value.ClientObjectId == cachedObjectId)
-                    {
-                        cache[slotIndex] = currentCacheEntry.Value.WithFullData(fetchedData, intendedImagePath);
-                    }
-                }
-                finally
-                {
-                    cacheLock.ExitWriteLock();
-                }
             }
         }
     }

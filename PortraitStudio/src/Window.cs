@@ -15,7 +15,7 @@ public sealed partial class Plugin
     {
         try
         {
-            dutyCache.ProcessPendingFullDataRequests();
+            dutyCache.ProcessPendingImages();
             FinishPreviews();
             dialogs.Draw();
             if (!ImGui.IsMouseDown(ImGuiMouseButton.Left) || ImGui.IsMouseClicked(ImGuiMouseButton.Left)) gesture = null;
