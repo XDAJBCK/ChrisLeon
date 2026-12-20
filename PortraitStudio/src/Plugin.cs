@@ -65,8 +65,8 @@ public sealed partial class Plugin : IDalamudPlugin
         var id = player.IsLoaded ? player.ContentId : 0;
         if (owner != id)
         {
+            if (owner != 0) dutyCache.ClearCache();
             owner=id;
-            dutyCache.ClearCache();
             selectedDutyObjectId = 0;
             dutyDisplay.SetData(null);
         }
