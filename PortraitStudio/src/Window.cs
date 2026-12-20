@@ -7,6 +7,8 @@ namespace PortraitStudio;
 public sealed partial class Plugin
 {
     private string search = "", code = "", name = "", tags = "", picked = "", deleting = "";
+    private bool minimized;
+    private Vector2 miniPosition;
     private int sort;
     private bool favorites;
     private ImportFlags mask = ImportFlags.All;
@@ -33,10 +35,41 @@ public sealed partial class Plugin
             if (compact && !open) DrawCompactEditor();
             if (!open) return;
             using var theme = new Glass();
+            if (minimized)
+            {
+                var style = ImGui.GetStyle();
+                var size = new Vector2(ImGui.CalcTextSize("Portrait Studio").X + 7.5f * Glass.U + 2 * style.ItemSpacing.X,
+                    2 * Glass.U) + 2 * style.WindowPadding;
+                var vp = ImGui.GetMainViewport();
+                miniPosition = Vector2.Clamp(miniPosition, vp.WorkPos, Vector2.Max(vp.WorkPos, vp.WorkPos + vp.WorkSize - size));
+                ImGui.SetNextWindowPos(miniPosition);
+                ImGui.SetNextWindowSize(size);
+                bool visible = ImGui.Begin("###PortraitStudioMinimized", ref open,
+                    ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.NoMove);
+                try
+                {
+                    if (visible)
+                    {
+                        Glass.Header(textures, "Portrait Studio", ImGui.GetContentRegionAvail().X, ref open, ref minimized);
+                        miniPosition = ImGui.GetWindowPos();
+                    }
+                }
+                finally { ImGui.End(); }
+                if (!open) minimized = false;
+                return;
+            }
             ImGui.SetNextWindowSize(new Vector2(790, 690), ImGuiCond.FirstUseEver);
             ImGui.SetNextWindowSizeConstraints(new Vector2(560,380),new Vector2(6000,6000));
             var show = ImGui.Begin("Portrait Studio###ChrisLeonPortraitStudio", ref open, ImGuiWindowFlags.NoTitleBar);
-            try { if (show) { Glass.Header(textures,"Portrait Studio",ImGui.GetContentRegionAvail().X,ref open); Tabs(); } }
+            try
+            {
+                if (show)
+                {
+                    Glass.Header(textures, "Portrait Studio", ImGui.GetContentRegionAvail().X, ref open, ref minimized);
+                    if (minimized) miniPosition = ImGui.GetWindowPos();
+                    else Tabs();
+                }
+            }
             finally { ImGui.End(); }
         }
         catch (Exception ex)

@@ -44,20 +44,23 @@ internal sealed class Glass : IDisposable
         ImGui.PushStyleVar(ImGuiStyleVar.ItemSpacing,new Vector2(6,7));vars++;
     }
     public void Dispose(){ImGui.PopStyleVar(vars);ImGui.PopStyleColor(colors);}
-    internal static void Header(ITextureProvider provider,string title,float width,ref bool open)
+    internal static void Header(ITextureProvider provider,string title,float width,ref bool open,ref bool minimized)
     {
         var tex=provider.GetFromManifestResource(typeof(Glass).Assembly,"Studio.png").GetWrapOrDefault();
         float x=ImGui.GetCursorPosX();
         var pos=ImGui.GetCursorScreenPos();
-        ImGui.InvisibleButton("##drag",new Vector2(Math.Max(U,width-2*U-6),2*U));
+        ImGui.InvisibleButton("##drag",new Vector2(Math.Max(U,width-4*U-2*ImGui.GetStyle().ItemSpacing.X),2*U));
         if(ImGui.IsItemActive() && ImGui.IsMouseDragging(ImGuiMouseButton.Left))
             ImGui.SetWindowPos(ImGui.GetWindowPos()+ImGui.GetIO().MouseDelta);
         var draw=ImGui.GetWindowDrawList();
         if(tex!=null) draw.AddImageRounded(tex.Handle,pos,pos+new Vector2(U*2),Vector2.Zero,Vector2.One,0xffffffff,U*.4f);
         draw.AddText(pos+new Vector2(2.55f*U,.48f*U),0xfffcf5ff,title);
+        ImGui.SameLine(x+width-4*U-ImGui.GetStyle().ItemSpacing.X);
+        if(ImGui.Button(minimized ? "+##toggleSize" : "−##toggleSize",new Vector2(2*U,1.8f*U)))
+            minimized=!minimized;
         ImGui.SameLine(x+width-2*U);
         if(ImGui.Button("×##close",new Vector2(2*U,1.8f*U)))open=false;
-        ImGui.Separator();
+        if(!minimized)ImGui.Separator();
     }
     internal static bool Button(string label,float width,bool active,float height=1.95f)
     {

@@ -112,9 +112,9 @@ public sealed partial class Plugin : IDalamudPlugin
         alias = false;
     }
 
-    private void Toggle() { compact = false; open = !open; if (open) library.Refresh(); }
+    private void Toggle() { compact = false; open = minimized || !open; minimized = false; if (open) library.Refresh(); }
     private bool selectSettings;
-    private void OpenSettings() { compact = false; open = true; selectSettings = true; }
+    private void OpenSettings() { minimized = false; compact = false; open = true; selectSettings = true; }
     private string T(string zh, string en, string ja) => config.Language switch { 1 => en, 2 => ja, _ => zh };
     private void Save() => pi.SavePluginConfig(config);
     private unsafe bool Editor(out AgentBannerEditorState* s, out AddonBannerEditor* a)
