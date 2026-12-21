@@ -17,3 +17,4 @@ https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/repo.json
 | XIV Photo Studio | [Source](XIVPhotoStudio/) | [Packages](XIVPhotoStudio/releases/) |
 | Lila Bloom | [Source](LilaBloom/src/) | [Packages](LilaBloom/releases/) |
 | CL Mitigation | [Source](CLMitigation/) | [Packages](CLMitigation/releases/) |
+| CL Merchant | [Source](CLMerchant/) | [Packages](CLMerchant/releases/) |
