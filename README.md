@@ -16,3 +16,4 @@ https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/repo.json
 | Portrait Studio | [Source](PortraitStudio/src/) | [Packages](PortraitStudio/releases/) |
 | XIV Photo Studio | [Source](XIVPhotoStudio/) | [Packages](XIVPhotoStudio/releases/) |
 | Lila Bloom | [Source](LilaBloom/src/) | [Packages](LilaBloom/releases/) |
+| CL Mitigation | [Source](CLMitigation/) | [Packages](CLMitigation/releases/) |
