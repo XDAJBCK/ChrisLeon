@@ -65,5 +65,24 @@
     "DownloadLinkUpdate": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/PortraitStudio/releases/PortraitStudio-1.6.0.7.zip",
     "DownloadLinkTesting": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/PortraitStudio/releases/PortraitStudio-1.6.0.7.zip",
     "LastUpdate": 1797774346
+  },
+  {
+    "Name": "CL Mitigation｜減傷監控",
+    "InternalName": "CLMitigation",
+    "Author": "ChrisLeon",
+    "AssemblyVersion": "1.0.0.0",
+    "DalamudApiLevel": 15,
+    "ApplicableVersion": "any",
+    "Punchline": "用 /clmit 查看敵方命中時的隊伍減傷、HP 和護盾。",
+    "Description": "獨立版。點擊複製，移到紀錄上查看狀態快照。預設在本機保留 20 場含角色名的戰鬥紀錄。百分比按已識別的常用狀態估算，DOT 來源為推測。首次發行，尚未經遊戲實測。",
+    "RepoUrl": "https://github.com/XDAJBCK/ChrisLeon",
+    "Tags": [
+      "combat",
+      "mitigation"
+    ],
+    "DownloadLinkInstall": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLMitigation/releases/CLMitigation-1.0.0.0.zip",
+    "DownloadLinkUpdate": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLMitigation/releases/CLMitigation-1.0.0.0.zip",
+    "DownloadLinkTesting": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLMitigation/releases/CLMitigation-1.0.0.0.zip",
+    "LastUpdate": 1797858531
   }
 ]
