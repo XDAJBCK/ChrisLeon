@@ -67,26 +67,6 @@
     "LastUpdate": 1797774346
   },
   {
-    "Name": "CL Mitigation｜減傷監控",
-    "InternalName": "CLMitigation",
-    "Author": "ChrisLeon",
-    "AssemblyVersion": "1.1.0.3",
-    "DalamudApiLevel": 15,
-    "ApplicableVersion": "any",
-    "Punchline": "用 /clmit 查看敵方命中時的隊伍減傷、HP 和護盾。",
-    "Description": "獨立版。點擊複製，移到紀錄上查看狀態快照。本機保留最近 20 場，預設登出清除回放。百分比按已識別的常用狀態估算，DOT 來源為推測。左鍵拖動收合箭頭可記住位置，單擊還原。點目標篩選，右上角開啟歷史、收合、鎖定及設定。",
-    "RepoUrl": "https://github.com/XDAJBCK/ChrisLeon",
-    "IconUrl": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/icons/CLMitigation.png",
-    "Tags": [
-      "combat",
-      "mitigation"
-    ],
-    "DownloadLinkInstall": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLMitigation/releases/CLMitigation-1.1.0.3.zip",
-    "DownloadLinkUpdate": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLMitigation/releases/CLMitigation-1.1.0.3.zip",
-    "DownloadLinkTesting": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLMitigation/releases/CLMitigation-1.1.0.3.zip",
-    "LastUpdate": 1797859827
-  },
-  {
     "Name": "CL Merchant｜深讀商客奇譚助手",
     "InternalName": "CLMerchant",
     "Author": "ChrisLeon",
@@ -100,5 +80,25 @@
     "DownloadLinkUpdate": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLMerchant/releases/CLMerchant-1.0.0.0.zip",
     "DownloadLinkTesting": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLMerchant/releases/CLMerchant-1.0.0.0.zip",
     "LastUpdate": 1797861222
+  },
+  {
+    "Name": "CL Mitigation｜減傷監控",
+    "InternalName": "CLMitigation",
+    "Author": "ChrisLeon",
+    "AssemblyVersion": "1.1.0.4",
+    "DalamudApiLevel": 15,
+    "ApplicableVersion": "any",
+    "Punchline": "用 /clmit 查看隊伍傷害、直接治療、HoT 每跳、事件當刻 HP 及減傷。",
+    "Description": "獨立版。點擊複製，移到紀錄上查看狀態快照。本機保留最近 20 場，預設登出清除回放。百分比按已識別的常用狀態估算，DOT 來源為推測。左鍵拖動收合箭頭可記住位置，單擊還原。點職業篩選，右上角開啟歷史、收合、鎖定及設定。",
+    "RepoUrl": "https://github.com/XDAJBCK/ChrisLeon",
+    "IconUrl": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/icons/CLMitigation.png",
+    "Tags": [
+      "combat",
+      "mitigation"
+    ],
+    "DownloadLinkInstall": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLMitigation/releases/CLMitigation-1.1.0.4.zip",
+    "DownloadLinkUpdate": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLMitigation/releases/CLMitigation-1.1.0.4.zip",
+    "DownloadLinkTesting": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLMitigation/releases/CLMitigation-1.1.0.4.zip",
+    "LastUpdate": 1797876467
   }
 ]
