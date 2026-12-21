@@ -67,21 +67,6 @@
     "LastUpdate": 1797774346
   },
   {
-    "Name": "CL Merchant｜深讀商客奇譚助手",
-    "InternalName": "CLMerchant",
-    "Author": "ChrisLeon",
-    "AssemblyVersion": "1.0.0.0",
-    "DalamudApiLevel": 15,
-    "ApplicableVersion": "any",
-    "Punchline": "獨立版深讀商客奇譚助手，輸入 /clmt。",
-    "Description": "測試版。需 vnavmesh CN、BossMod Reborn、Rotation Solver Reborn 及 LazyLoot。請先閱讀介面列出的限制。",
-    "RepoUrl": "https://github.com/XDAJBCK/ChrisLeon",
-    "DownloadLinkInstall": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLMerchant/releases/CLMerchant-1.0.0.0.zip",
-    "DownloadLinkUpdate": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLMerchant/releases/CLMerchant-1.0.0.0.zip",
-    "DownloadLinkTesting": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLMerchant/releases/CLMerchant-1.0.0.0.zip",
-    "LastUpdate": 1797861222
-  },
-  {
     "Name": "CL Mitigation｜減傷監控",
     "InternalName": "CLMitigation",
     "Author": "ChrisLeon",
@@ -100,5 +85,20 @@
     "DownloadLinkUpdate": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLMitigation/releases/CLMitigation-1.1.0.4.zip",
     "DownloadLinkTesting": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLMitigation/releases/CLMitigation-1.1.0.4.zip",
     "LastUpdate": 1797876467
+  },
+  {
+    "Name": "CL Merchant｜深讀商客奇譚助手",
+    "InternalName": "CLMerchant",
+    "Author": "ChrisLeon",
+    "AssemblyVersion": "1.1.0.0",
+    "DalamudApiLevel": 15,
+    "ApplicableVersion": "any",
+    "Punchline": "獨立版深讀商客奇譚助手，輸入 /clmt。",
+    "Description": "測試版。需原版或 CN vnavmesh、BossMod Reborn、循環插件（RSR 或 Wrath Combo）及 LazyLoot。請先閱讀介面列出的限制。",
+    "RepoUrl": "https://github.com/XDAJBCK/ChrisLeon",
+    "DownloadLinkInstall": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLMerchant/releases/CLMerchant-1.1.0.0.zip",
+    "DownloadLinkUpdate": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLMerchant/releases/CLMerchant-1.1.0.0.zip",
+    "DownloadLinkTesting": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLMerchant/releases/CLMerchant-1.1.0.0.zip",
+    "LastUpdate": 1797878615
   }
 ]
