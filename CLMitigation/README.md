@@ -14,12 +14,3 @@
 ## 數值限制
 
 百分比依常用 100 級狀態及傷害類型以乘法估算。同 ID 只計一次。未知或特殊副本狀態、格擋、招架、無敵及護盾不計入百分比。0% 代表沒有識別到適用的百分比。護盾由比例推算。命中時可見的狀態與伺服器判定可能有時間差。無技能名時會按同一來源的持續傷害狀態文字推測 DOT，不保證涵蓋所有跳傷。尚未經遊戲內實測。
-
-## 開發
-
-依 [YouShu 的 MitigationMonitor](https://github.com/YouShux/OmniToolbox.TreePublic/tree/b31c78d89d5aed025ae7673acaefafb48e3714c3/Combat/MitigationMonitor) 功能與狀態資料重新實作。使用獨立的 Dalamud 事件、介面及本機回放格式，沒有包含 Omni 程式集。使用 .NET 10，於倉庫根目錄執行以下命令。
-
-```powershell
-dotnet build CLMitigation/src/CLMitigation.csproj -c Release -p:DalamudLibPath="C:\path\to\Dalamud"
-dotnet run --project CLMitigation/tests -c Release
-```
