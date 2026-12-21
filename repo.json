@@ -70,7 +70,7 @@
     "Name": "CL Mitigation｜減傷監控",
     "InternalName": "CLMitigation",
     "Author": "ChrisLeon",
-    "AssemblyVersion": "1.1.0.2",
+    "AssemblyVersion": "1.1.0.3",
     "DalamudApiLevel": 15,
     "ApplicableVersion": "any",
     "Punchline": "用 /clmit 查看敵方命中時的隊伍減傷、HP 和護盾。",
