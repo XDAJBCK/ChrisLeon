@@ -3,17 +3,17 @@
     "Name": "Lila Bloom",
     "Author": "ChrisLeon",
     "InternalName": "VoteNote",
-    "AssemblyVersion": "1.1.0.3",
+    "AssemblyVersion": "1.1.0.4",
     "DalamudApiLevel": 15,
     "ApplicableVersion": "any",
     "Punchline": "顯示放棄副本投票的發起人。",
     "Description": "輸入 /vnote 開啟設定及最近 20 次記錄。只在本機顯示，登出時清除。",
     "RepoUrl": "https://github.com/XDAJBCK/ChrisLeon",
-    "DownloadLinkInstall": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/LilaBloom/releases/LilaBloom-1.1.0.3.zip",
-    "DownloadLinkUpdate": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/LilaBloom/releases/LilaBloom-1.1.0.3.zip",
-    "DownloadLinkTesting": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/LilaBloom/releases/LilaBloom-1.1.0.3.zip",
-    "LastUpdate": 1797525046,
-    "IconUrl": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/icons/LilaBloom-yellow.png"
+    "DownloadLinkInstall": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/LilaBloom/releases/LilaBloom-1.1.0.4.zip",
+    "DownloadLinkUpdate": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/LilaBloom/releases/LilaBloom-1.1.0.4.zip",
+    "DownloadLinkTesting": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/LilaBloom/releases/LilaBloom-1.1.0.4.zip",
+    "LastUpdate": 1797860349,
+    "IconUrl": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/icons/LilaBloom-crystal.png"
   },
   {
     "Name": "XIV Photo Studio",
