@@ -1,28 +1,20 @@
-# CL Merchant 1.2.3.8 測試原始碼
+# ChrisLeon
 
-支援簡繁中文「即將回到深讀商客奇譚的開始地點」確認。只在死亡並已判定團滅或本人脫戰時確認該提示。未判定團滅的單人死亡不重設整隊路線。對話框尚未就緒或按鈕不可用時會等待。
+## Install with Dalamud
 
-全員自動投票測試版。內建三連每次選路依隊長及隊員角色 ID 排序，視窗就緒後至少等 1、4、6、8 秒並核對三次穩定讀數。同一 Windows 工作階段如偵測到同隊同房的隊長通知，隊員另等隊長呼叫返回後至少 3、5、7 秒。未偵測到通知時只依本機計時，無法保證跨機順序。通知不代表伺服器已收票。已連到本機隊長但未收到通知時不強行投票。同一持續開啟的投票視窗只呼叫一次，不強制關閉。仍使用原生投票回呼，尚未確認可消除閃退。
+Add this URL to your custom plugin repositories in Dalamud, then open the plugin installer.
 
-用於深讀商客奇譚 2–4 人固定隊。每位隊員選用內建三連路線並設定相同輪數，隊長先在特殊副本搜尋器選中深讀版。各人以 /clmt start 啟動，/clmt stop 停止。關閉視窗不會停止。不透過網絡同步。
-
-- 移除強制移動免疫、底層防擊退和本插件的職能防擊退。其他插件的設定獨立。
-- 內建路線在戰後等候寶箱生成，開箱後接續傳送門或書本。從首次接近每個箱開始計時，途中 20 秒逾時略過，可能漏取。最後房可互動的未開箱 30 秒逾時後等 5 秒再試。沒有待分配物品時等 8 秒，空視窗仍開啟則等 30 秒。未收到通關事件時可在尾房確認已通關，仍需通過分配和可退出檢查。
-- 只在最後寶藏房啟動 LazyLoot，預設 Need，離本時關閉，不還原舊模式。如 LazyLoot 原已開啟，請先關閉以免途中自動分配。
-- 團滅後暫停尋路、循環和 AI。死亡時只確認辨識到的副本起點提示。復活後優先找捷徑，起點等候 6 秒後若只見一個候選傳送點會嘗試使用。若已回到原王房，直接集合。提示不符或出現多選清單時需手動選擇。
-- 只在收到團滅事件或確認 2–4 人全隊死亡時重跑。每房按重置後首次讀到的王位置與朝向固定集合點，距離約 20 米，實際可達性待驗證。全員可見、存活、同房且在集合點 10 米內連續 3 秒才恢復循環。未齊人會持續等待。若隊友已開戰會直接進戰支援。請使用相同路線。
-- /clmt 展開「投票讀數（本次啟動）」查看三次投票的欄位數、[2]、目標和狀態。新啟動時清空，下一輪同一票更新舊數值。
-- 圖示位於 CLMerchant/images/icon.png，需連同原始碼一起發佈到 XDAJBCK/ChrisLeon 的 main 分支。未經遊戲實測。
-- 搜尋器未開啟每 5 秒重試，報名後空佇列 15 秒重置，另有 1.5 秒間隔。隊長仍需先選對副本。出本預留修理預設 20 秒。
-- 需 vnavmesh、BossMod Reborn、RSR 或 Wrath Combo，以及 LazyLoot。兩個循環同時載入時優先 RSR。先確認所用版本接受相關指令、AI 和職業設定。首輪請觀察團滅重開、開箱和退本。
-
-## 編譯和檢查
-
-在 Windows 安裝 .NET 10 SDK，配置 Dalamud API 15 開發用 DLL 路徑。於 CLMerchant 目錄執行：
-
-```powershell
-dotnet run --project tests/Tests.csproj
-dotnet build src/CLMerchant.csproj -c Release -o ../out
+```text
+https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/repo.json
 ```
 
-測試只驗證規則。publish.ps1 為原倉庫發布腳本，需在倉庫根目錄使用，main 工作流程會推送發布檔。
+## Plugins
+
+| Plugin | Source code | Downloads |
+| --- | --- | --- |
+| CL TOOL | [Source](CLTool/source/) | [Packages](CLTool/releases/) |
+| Portrait Studio | [Source](PortraitStudio/src/) | [Packages](PortraitStudio/releases/) |
+| XIV Photo Studio | [Source](XIVPhotoStudio/) | [Packages](XIVPhotoStudio/releases/) |
+| Lila Bloom | [Source](LilaBloom/src/) | [Packages](LilaBloom/releases/) |
+| CL Mitigation | [Source](CLMitigation/) | [Packages](CLMitigation/releases/) |
+| CL Merchant | [Source](CLMerchant/) | [Packages](CLMerchant/releases/) |
