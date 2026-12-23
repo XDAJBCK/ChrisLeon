@@ -1,0 +1,74 @@
+name: Verified selective history cleanup
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/private-source-history-cleanup.yml']
+permissions:
+  contents: write
+concurrency:
+  group: verified-private-source-history-cleanup
+  cancel-in-progress: false
+jobs:
+  rewrite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check original refs, rewrite only specified source paths, verify and atomically publish
+        shell: bash
+        run: |
+          set -euo pipefail
+          declare -A expected
+          expected[main]="$GITHUB_SHA"
+          expected[cl-merchant]=96e91655dd036f45598979999a85c3da0ad3eb29
+          expected[cl-mitigation]=0de1f02bcf1b2466b9c0a80b11b07f282f24d08c
+          expected[dmu-source-recovery]=75e5d63dbda658c8bdd7d646689df49ea35679a9
+          expected[lila-crystal-1104]=46da7aa9425982d6007513699627ee363df0f614
+          git fetch --prune --no-tags origin '+refs/heads/*:refs/remotes/origin/*'
+          test "$(git ls-remote --heads origin | wc -l)" -eq "${#expected[@]}"
+          test -z "$(git ls-remote --tags origin)"
+          for branch in "${!expected[@]}"; do
+            test "$(git rev-parse "refs/remotes/origin/$branch")" = "${expected[$branch]}"
+            if [ "$branch" != main ]; then git branch "$branch" "refs/remotes/origin/$branch"; fi
+          done
+          export FILTER_BRANCH_SQUELCH_WARNING=1
+          git filter-branch --prune-empty --index-filter '
+            git rm -q -r --cached --ignore-unmatch --               CLMerchant/src CLMerchant/tests CLMerchant/publish.ps1               CLMitigation/src CLMitigation/tests CLMitigation/publish.ps1               CLTool/source DMUScale/source LilaBloom/src               ":(glob)XIVPhotoStudio/*.cs" ":(glob)XIVPhotoStudio/*.csproj"               tests/XIVPhotoStudio src tests/Program.cs tests/Tests.csproj publish.ps1               plugin-source-import.zip DMUScale-source.zip               ":(glob,icase)CLTool/releases/*source*.zip"               ":(glob,icase)XIVPhotoStudio/releases/*source*.zip"               ":(glob,icase)XIVPhotoStudio-*source*.zip"               .github/workflows/cl-merchant.yml .github/workflows/cl-mitigation.yml               .github/workflows/dmu-recover.yml .github/workflows/lila-crystal.yml               .github/workflows/photo-studio.yml
+          ' -- --branches
+          # Every public branch tip must retain exactly the pre-rewrite tree.
+          for branch in "${!expected[@]}"; do
+            git diff --exit-code "${expected[$branch]}^{tree}" "refs/heads/$branch^{tree}"
+          done
+          # No private source paths may remain reachable from any published branch.
+          git log --branches --format= --name-only | sort -u > "$RUNNER_TEMP/reachable-paths.txt"
+          if grep -Ei '^(CLMerchant/(src/|tests/|publish\.ps1$)|CLMitigation/(src/|tests/|publish\.ps1$)|(CLTool|DMUScale)/source/|LilaBloom/src/|XIVPhotoStudio/[^/]+\.(cs|csproj)$|tests/XIVPhotoStudio/|src/|tests/(Program\.cs|Tests\.csproj)$|publish\.ps1$|plugin-source-import\.zip$|DMUScale-source\.zip$|CLTool/releases/.*source.*\.zip$|XIVPhotoStudio/releases/.*source.*\.zip$|XIVPhotoStudio-.*source.*\.zip$|\.github/workflows/(cl-merchant|cl-mitigation|dmu-recover|lila-crystal|photo-studio)\.yml$)' "$RUNNER_TEMP/reachable-paths.txt"; then
+            echo 'Private paths still reachable; refusing push'; exit 1
+          fi
+          git fsck --strict --no-dangling
+          python - <<'PY'
+          import json, subprocess, urllib.parse, zipfile, io
+          base='https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/'
+          items=json.loads(subprocess.check_output(['git','show','main:repo.json']))
+          assert len(items)==6
+          for item in items:
+              for key in ('DownloadLinkInstall','DownloadLinkUpdate','DownloadLinkTesting','IconUrl'):
+                  url=item[key]
+                  assert url.startswith(base), url
+                  path=urllib.parse.unquote(url[len(base):])
+                  data=subprocess.check_output(['git','show','main:'+path])
+                  if key.startswith('Download'):
+                      with zipfile.ZipFile(io.BytesIO(data)) as z: assert z.testzip() is None
+              print(item['InternalName'],item['AssemblyVersion'])
+          for path in ['PortraitStudio/LICENSE','PortraitStudio/NOTICE','PortraitStudio/src/Plugin.cs']:
+              subprocess.check_call(['git','cat-file','-e','main:'+path])
+          PY
+          args=(--atomic)
+          for branch in "${!expected[@]}"; do
+            args+=("--force-with-lease=refs/heads/$branch:${expected[$branch]}")
+          done
+          args+=(origin)
+          for branch in "${!expected[@]}"; do args+=("refs/heads/$branch:refs/heads/$branch"); done
+          git push "${args[@]}"
+          git ls-remote --heads origin
