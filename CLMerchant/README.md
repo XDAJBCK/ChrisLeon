@@ -1,16 +1,5 @@
-# CL Merchant｜深讀商客奇譚助手
+# CL Merchant
 
-獨立測試版，無需 Omni。只在深讀版（區域 1316）執行副本內操作。未經遊戲實測，請在場監看。
+This directory contains the public distribution of CL Merchant. Install or update via the existing Dalamud custom repository.
 
-1. 啟用 vnavmesh CN、BossMod Reborn、Rotation Solver Reborn 和 LazyLoot。預先設定 BossMod 走位及 LazyLoot 分配規則，選好多變技能。
-2. 各隊員輸入 `/clmt`，選輪數並啟動，或輸入 `/clmt start`。邀請僅比對指定隊長全名，不區分伺服器，留空時關閉。
-3. 隊長選中深讀版，助手核對選中項目才嘗試報名。若未識別或未送出，請手動報名。需 2–4 人，僅確認對應任務。
-4. 手動選擇入口和傳送。支援走向附近可見的首領、書本及寶箱。可事先錄製非戰鬥路線，重播時按相同次序進入。路線只保存在本機。
-5. `/clmt stop` 停止聯動。關閉助手視窗不會停止。已送出的排隊請求需在遊戲中自行取消。團滅時停止。
-
-## 範圍及限制
-
-- 進入深讀版時發出 RSR Auto 和 LazyLoot 自動擲骰指令，戰鬥時啟用 BossMod AI。離開戰鬥時關閉由助手啟用的 AI，停止或離本時關閉接管的自動循環及自動擲骰，未保存三者先前模式。插件載入不代表 AI 一定能解決機制。
-- 在副本外嘗試自行修理低耐久裝備，需要相應職業和修理材料。支援可辨識的復活邀請，以及已裝備、可用的多變治療、復活、減傷、持續傷害及攻擊技能。
-- 只在 BossMod 提供擊退預測時嘗試沉穩詠唱或親疏自行。長距離錄製路線使用衝刺。沒有原地復活、強制移動免疫或直接修改移速。
-- 通關後等待寶箱及戰利品分配，再嘗試退本。未識別的互動、機制、掉落及路線需要玩家核對。
+Compiled releases are in [releases/](releases/). Source is maintained in a private development repository.
