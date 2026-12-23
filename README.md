@@ -12,8 +12,8 @@ https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/repo.json
 
 | Plugin | Source code | Downloads |
 | --- | --- | --- |
-| CL TOOL | [Source](CLTool/source/) | [Packages](CLTool/releases/) |
+| CL TOOL | Private | [Packages](CLTool/releases/) |
 | Portrait Studio | [Source](PortraitStudio/src/) | [Packages](PortraitStudio/releases/) |
-| XIV Photo Studio | [Source](XIVPhotoStudio/) | [Packages](XIVPhotoStudio/releases/) |
-| Lila Bloom | [Source](LilaBloom/src/) | [Packages](LilaBloom/releases/) |
-| CL Mitigation | [Source](CLMitigation/) | [Packages](CLMitigation/releases/) |
+| XIV Photo Studio | Private | [Packages](XIVPhotoStudio/releases/) |
+| Lila Bloom | Private | [Packages](LilaBloom/releases/) |
+| CL Mitigation | Private | [Packages](CLMitigation/releases/) |
