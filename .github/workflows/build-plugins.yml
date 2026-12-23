@@ -1,11 +1,9 @@
-name: Build CL Tools and Portrait Studio
+name: Build Portrait Studio
 on:
   workflow_dispatch:
   push:
     branches: [main]
     paths:
-      - 'plugin-source-import.zip'
-      - 'CLTool/source/**'
       - 'PortraitStudio/src/**'
       - 'PortraitStudio/tests/**'
       - 'PortraitStudio/PortraitStudio.json'
@@ -23,26 +21,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Import source archive
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          if (!(Test-Path plugin-source-import.zip)) { return }
-          $hash = (Get-FileHash plugin-source-import.zip -Algorithm SHA256).Hash.ToLowerInvariant()
-          if ($hash -ne '365649809895ee40a16de50d98d3dcda2f38bae71b5bee1fc802dcfe9a57c352') { throw 'Unexpected source archive hash' }
-          Expand-Archive plugin-source-import.zip "$env:RUNNER_TEMP/plugin-source-import" -Force
-          $src = "$env:RUNNER_TEMP/plugin-source-import"
-          if (!(Test-Path "$src/DMUScale/source/DMUScale.csproj") -or !(Test-Path "$src/PortraitStudio/src/PortraitStudio.csproj")) { throw 'Source project missing' }
-          Copy-Item "$src/DMUScale/source" CLTool -Recurse -Force
-          Copy-Item "$src/PortraitStudio/*" PortraitStudio -Recurse -Force
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -- CLTool/source PortraitStudio
-          git rm -- plugin-source-import.zip
-          git commit -m 'Import complete plugin source projects'
-          if ($LASTEXITCODE -ne 0) { throw 'Source import commit failed' }
-          git push origin HEAD:main
-          if ($LASTEXITCODE -ne 0) { throw 'Source import push failed' }
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
@@ -57,25 +35,6 @@ jobs:
           New-Item -ItemType Directory -Force dalamud-libs | Out-Null
           Copy-Item "$($d.Directory.FullName)/*" dalamud-libs -Recurse -Force
           "DALAMUD_LIB_PATH=$((Resolve-Path dalamud-libs).Path)" >> $env:GITHUB_ENV
-      - name: Build CL Tools
-        id: cl
-        continue-on-error: true
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $out = "$env:RUNNER_TEMP/cl-build"
-          dotnet build CLTool/source/DMUScale.csproj -c Release -p:Platform=x64 -o $out
-          if ($LASTEXITCODE -ne 0) { throw 'CL Tools build failed' }
-          $manifest = Get-Content CLTool/source/DMUScale.json -Raw | ConvertFrom-Json
-          $assembly = [Reflection.AssemblyName]::GetAssemblyName("$out/DMUScale.dll")
-          if ($assembly.Version.ToString() -ne $manifest.AssemblyVersion) { throw 'Version mismatch' }
-          $pkg = "$env:RUNNER_TEMP/cl-package"
-          New-Item -ItemType Directory -Force $pkg | Out-Null
-          Copy-Item "$out/DMUScale.dll" $pkg
-          if (Test-Path "$out/DMUScale.deps.json") { Copy-Item "$out/DMUScale.deps.json" $pkg }
-          Copy-Item CLTool/source/DMUScale.json,CLTool/source/NOTICE.txt $pkg
-          New-Item -ItemType Directory -Force artifacts | Out-Null
-          Compress-Archive "$pkg/*" "artifacts/DMUScale-$($manifest.AssemblyVersion).zip" -Force
       - name: Build Portrait Studio
         id: portrait
         continue-on-error: true
@@ -107,10 +66,9 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
       - name: Publish verified new versions
-        if: always() && github.ref == 'refs/heads/main' && (steps.cl.outcome == 'success' || steps.portrait.outcome == 'success')
+        if: always() && github.ref == 'refs/heads/main' && steps.portrait.outcome == 'success'
         shell: pwsh
         env:
-          CL_RESULT: ${{ steps.cl.outcome }}
           PORTRAIT_RESULT: ${{ steps.portrait.outcome }}
         run: |
           $ErrorActionPreference = 'Stop'
@@ -119,7 +77,7 @@ jobs:
           git pull --ff-only origin main
           if ($LASTEXITCODE -ne 0) { throw 'Main changed; refusing to publish' }
           $entries = @(Get-Content repo.json -Raw | ConvertFrom-Json)
-          foreach ($plugin in @(@{Id='DMUScale';Folder='CLTool';Manifest='CLTool/source/DMUScale.json';Result=$env:CL_RESULT},@{Id='PortraitStudio';Folder='PortraitStudio';Manifest='PortraitStudio/PortraitStudio.json';Result=$env:PORTRAIT_RESULT})) {
+          foreach ($plugin in @(@{Id='PortraitStudio';Folder='PortraitStudio';Manifest='PortraitStudio/PortraitStudio.json';Result=$env:PORTRAIT_RESULT})) {
             if ($plugin.Result -ne 'success') { continue }
             $m = Get-Content $plugin.Manifest -Raw | ConvertFrom-Json
             $old = $entries | Where-Object { $_.InternalName -eq $plugin.Id } | Select-Object -First 1
@@ -143,6 +101,6 @@ jobs:
           git push origin HEAD:main
           if ($LASTEXITCODE -ne 0) { throw 'Publish push failed' }
       - name: Report build failures
-        if: always() && (steps.cl.outcome == 'failure' || steps.portrait.outcome == 'failure')
+        if: always() && steps.portrait.outcome == 'failure'
         shell: pwsh
         run: throw 'At least one plugin build or test failed; its previous release is preserved.'
