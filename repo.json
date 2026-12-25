@@ -90,16 +90,16 @@
     "Name": "CL Merchant｜深讀商客奇譚助手",
     "InternalName": "CLMerchant",
     "Author": "ChrisLeon",
-    "AssemblyVersion": "1.3.0.6",
+    "AssemblyVersion": "1.3.0.7",
     "DalamudApiLevel": 15,
     "ApplicableVersion": "any",
-    "Punchline": "獨立版深讀商客奇譚助手，支援 2–4 人三連，輸入 /clmt。",
-    "Description": "支援 2–4 人深讀商客奇譚三連循環。需原版或 CN vnavmesh、BossMod Reborn、循環插件（RSR 或 Wrath Combo）及 LazyLoot。",
+    "Punchline": "獨立版深讀商客奇譚助手，雙人專用三連，輸入 /clmt。",
+    "Description": "雙人專用深讀商客奇譚三連循環。需原版或 CN vnavmesh、BossMod Reborn、循環插件（RSR 或 Wrath Combo）及 LazyLoot。",
     "RepoUrl": "https://github.com/XDAJBCK/ChrisLeon",
     "IconUrl": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLMerchant/images/icon.png",
-    "DownloadLinkInstall": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLMerchant/releases/CLMerchant-1.3.0.6.zip",
-    "DownloadLinkUpdate": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLMerchant/releases/CLMerchant-1.3.0.6.zip",
-    "DownloadLinkTesting": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLMerchant/releases/CLMerchant-1.3.0.6.zip",
-    "LastUpdate": 1798186861
+    "DownloadLinkInstall": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLMerchant/releases/CLMerchant-1.3.0.7.zip",
+    "DownloadLinkUpdate": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLMerchant/releases/CLMerchant-1.3.0.7.zip",
+    "DownloadLinkTesting": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLMerchant/releases/CLMerchant-1.3.0.7.zip",
+    "LastUpdate": 1798186935
   }
 ]
