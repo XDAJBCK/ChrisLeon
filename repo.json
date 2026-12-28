@@ -70,7 +70,7 @@
     "Name": "CL Mitigation｜減傷監控",
     "InternalName": "CLMitigation",
     "Author": "ChrisLeon",
-    "AssemblyVersion": "1.1.0.5",
+    "AssemblyVersion": "1.1.0.6",
     "DalamudApiLevel": 15,
     "ApplicableVersion": "any",
     "Punchline": "用 /clmit 查看隊伍傷害、直接治療、HoT 每跳、事件當刻 HP 及減傷。",
@@ -81,10 +81,10 @@
       "combat",
       "mitigation"
     ],
-    "DownloadLinkInstall": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLMitigation/releases/CLMitigation-1.1.0.5.zip",
-    "DownloadLinkUpdate": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLMitigation/releases/CLMitigation-1.1.0.5.zip",
-    "DownloadLinkTesting": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLMitigation/releases/CLMitigation-1.1.0.5.zip",
-    "LastUpdate": 1798461417
+    "DownloadLinkInstall": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLMitigation/releases/CLMitigation-1.1.0.6.zip",
+    "DownloadLinkUpdate": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLMitigation/releases/CLMitigation-1.1.0.6.zip",
+    "DownloadLinkTesting": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLMitigation/releases/CLMitigation-1.1.0.6.zip",
+    "LastUpdate": 1798461572
   },
   {
     "Name": "CL Merchant｜深讀商客奇譚助手",
