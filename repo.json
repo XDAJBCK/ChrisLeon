@@ -52,19 +52,19 @@
     "InternalName": "PortraitStudio",
     "IconUrl": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/icons/PortraitStudio.png",
     "Author": "ChrisLeon",
-    "AssemblyVersion": "1.6.0.17",
+    "AssemblyVersion": "1.6.0.18",
     "DalamudApiLevel": 15,
     "ApplicableVersion": "any",
     "Punchline": "收藏及編輯肖像。",
-    "Description": "收藏、篩選及編輯肖像，套用前可查看相容性。指令 /portraitstudio\nCorresponding source (AGPL): https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/PortraitStudio/releases/PortraitStudio-1.6.0.17-source.zip",
+    "Description": "收藏、篩選及編輯肖像，套用前可查看相容性。指令 /portraitstudio\nCorresponding source (AGPL): https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/PortraitStudio/releases/PortraitStudio-1.6.0.18-source.zip",
     "RepoUrl": "https://github.com/XDAJBCK/ChrisLeon",
     "Tags": [
       "portrait"
     ],
-    "DownloadLinkInstall": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/PortraitStudio/releases/PortraitStudio-1.6.0.17.zip",
-    "DownloadLinkUpdate": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/PortraitStudio/releases/PortraitStudio-1.6.0.17.zip",
-    "DownloadLinkTesting": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/PortraitStudio/releases/PortraitStudio-1.6.0.17.zip",
-    "LastUpdate": 1798633312
+    "DownloadLinkInstall": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/PortraitStudio/releases/PortraitStudio-1.6.0.18.zip",
+    "DownloadLinkUpdate": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/PortraitStudio/releases/PortraitStudio-1.6.0.18.zip",
+    "DownloadLinkTesting": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/PortraitStudio/releases/PortraitStudio-1.6.0.18.zip",
+    "LastUpdate": 1798645957
   },
   {
     "Name": "CL Mitigation｜減傷監控",
