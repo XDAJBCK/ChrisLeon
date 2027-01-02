@@ -1,14 +1,19 @@
 <img src="icon.png" width="96" alt="CL Anomech">
 
-# CL Anomech 0.6.0.8
+# CL Anomech 0.6.0.9
 
 A community fork of [AnoMech by Anomek](https://github.com/anomek/AnoMech/tree/982f04891f23c5cc6e463e28dcc5dce85c0486dd). This version refines the 1211 strategy to The Epic of Alexander's first intermission. Existing 1256 sessions keep their strategy index.
 
-## 0.6.0.8 · 三語對照 / Glossary / 用語集
+## 0.6.0.9 · 四語對照 / Glossary / 用語集
 
-旅館內輸入 /clano。主畫面和設定頁上方可切換繁體中文、English、日本語。按「中 / EN / 日」搜尋對照表。進階設定、個別機制選項、多人房間、隊員指派、常見錯誤與除錯介面均使用所選語言。遊戲資料沿用客戶端語言，玩家名稱、代碼、原始診斷、外部訊息和未識別的文字保留原文。部分名稱使用玩家慣用簡稱。顯示中文字需要字型支援。
-Language selection covers advanced settings, scenario options, multiplayer and debug controls. Game data, identifiers, raw diagnostics and unrecognized messages retain their original text. Use the top dropdown to change language. Select 中 / EN / 日 for a searchable glossary.
-詳細設定・ギミック選択・マルチプレイ・デバッグ操作に対応。ゲームデータ、識別子、診断ログ、未登録のメッセージは原文のままです。上部で言語を変更できます。「中 / EN / 日」で対訳を検索できます。
+展開「機制設定」即可在選項下方閱讀簡短攻略。絕亞骰子會按 1256 或 1211 切換，兩種攻略以外的機制提供共通提示。多人請用相同版本。
+在旅馆输入 /clano，选择简体中文。展开「机制设置」查看简短攻略，绝亚骰子会跟随所选打法切换。
+Expand Scenario settings for a quick guide. TEA Limit Cut follows the selected 1256 or 1211 strategy.
+「ギミック設定」を開くとミニ攻略が表示されます。絶アレキのサイコロは1256・1211の選択に連動します。
+
+旅館內輸入 /clano。主畫面和設定頁上方可切換繁體中文、English、日本語、简体中文。按「繁 / 简 / EN / 日」搜尋對照表。進階設定、個別機制選項、多人房間、隊員指派、常見錯誤與除錯介面均使用所選語言。遊戲資料沿用客戶端語言，玩家名稱、代碼、原始診斷、外部訊息和未識別的文字保留原文。部分名稱使用玩家慣用簡稱。顯示中文字需要字型支援。
+Language selection covers advanced settings, scenario options, multiplayer and debug controls. Game data, identifiers, raw diagnostics and unrecognized messages retain their original text. Use the top dropdown to change language. Select 繁 / 简 / EN / 日 for a searchable glossary.
+詳細設定・ギミック選択・マルチプレイ・デバッグ操作に対応。ゲームデータ、識別子、診断ログ、未登録のメッセージは原文のままです。上部で言語を変更できます。「繁 / 简 / EN / 日」で対訳を検索できます。
 
 1211 在出骰時小幅散開，5.20 秒稍微收窄但不重疊，首炸後 6.32 秒向外跑。外圈的指定落點維持不變。
 
@@ -18,7 +23,7 @@ Language selection covers advanced settings, scenario options, multiplayer and d
 
 ## 0.6.0.4 · 1211
 
-以第一個外圈爆炸位置為起點，每個地板扇區 45°。順時針逐組走 1、2、1、1 格，中央不計。選 N/S 可以對照北起步圖。選 1211，檢查設定頁顯示 CL 0.6.0.8。多人練習時所有人使用相同版本，由隊長選策略。
+以第一個外圈爆炸位置為起點，每個地板扇區 45°。順時針逐組走 1、2、1、1 格，中央不計。選 N/S 可以對照北起步圖。選 1211，檢查設定頁顯示 CL 0.6.0.9。多人練習時所有人使用相同版本，由隊長選策略。
 
 | 號碼 | 北起步 | 累計格數 | 相對角度 |
 | --- | --- | --- | --- |
@@ -60,7 +65,7 @@ The 1211 bots use a 19.35-unit outer radius in a 20-unit arena, with an inner ra
 
 ## Build and verification
 
-[Plugin package](releases/CLAnoMech-0.6.0.8.zip) · [Corresponding source including tests](src/CLAnoMech-0.6.0.8-source.zip) · [AGPL-3.0-or-later](LICENSE.md)
+[Plugin package](releases/CLAnoMech-0.6.0.9.zip) · [Corresponding source including tests](src/CLAnoMech-0.6.0.9-source.zip) · [AGPL-3.0-or-later](LICENSE.md)
 
 Extract the source archive. With the .NET 10 SDK and Dalamud development files available, run `dotnet build AnoMech/CLAnoMech.csproj -c Release`. The CL changes cover the plugin identity, commands, strategy registration, bot paths and tests. The original project documentation and credits are included.
 
