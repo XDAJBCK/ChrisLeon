@@ -3,7 +3,7 @@
     "Author": "Anomek / ChrisLeon",
     "Name": "CL Anomech",
     "InternalName": "CLAnoMech",
-    "AssemblyVersion": "0.6.0.1",
+    "AssemblyVersion": "0.6.0.8",
     "MinimumDalamudVersion": "15.0.3.5",
     "Description": "Practice in an inn with /clano. Choose TEA → Limit Cut → 1256 or 1211. Based on AnoMech by Anomek.",
     "ApplicableVersion": "any",
@@ -28,10 +28,10 @@
     "IconUrl": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLAnoMech/icon.png",
     "Punchline": "TEA Limit Cut practice with 1256 and 1211 strategies.",
     "AcceptsFeedback": false,
-    "DownloadLinkInstall": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLAnoMech/releases/CLAnoMech-0.6.0.1.zip",
-    "DownloadLinkUpdate": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLAnoMech/releases/CLAnoMech-0.6.0.1.zip",
-    "DownloadLinkTesting": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLAnoMech/releases/CLAnoMech-0.6.0.1.zip",
-    "LastUpdate": 1798883045,
-    "Changelog": "TEA 1211 — 東西開局取東，奇數靠牆向外，⑥等前方爆炸後跨線。1256 維持原路線。"
+    "DownloadLinkInstall": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLAnoMech/releases/CLAnoMech-0.6.0.8.zip",
+    "DownloadLinkUpdate": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLAnoMech/releases/CLAnoMech-0.6.0.8.zip",
+    "DownloadLinkTesting": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLAnoMech/releases/CLAnoMech-0.6.0.8.zip",
+    "LastUpdate": 1798905123,
+    "Changelog": "新增繁中、English、日本語切換與三語搜尋，涵蓋進階設定、多人房間和除錯介面。紫粉新配色。絕亞 1211 修正 5–8 站位，出骰時 AI 短暫散開，首炸後起跑。1256 不變。多人練習請全員更新至同一版本。"
   }
 ]
