@@ -106,7 +106,7 @@
     "Author": "Anomek / ChrisLeon",
     "Name": "CL Anomech",
     "InternalName": "CLAnoMech",
-    "AssemblyVersion": "0.6.0.14",
+    "AssemblyVersion": "0.6.0.15",
     "MinimumDalamudVersion": "15.0.3.5",
     "Description": "Practice in an inn with /clano. Choose TEA → Limit Cut → 1256 or 1211. Based on AnoMech by Anomek.",
     "ApplicableVersion": "any",
@@ -131,10 +131,10 @@
     "IconUrl": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLAnoMech/icon.png",
     "Punchline": "TEA Limit Cut practice with 1256 and 1211 strategies.",
     "AcceptsFeedback": false,
-    "DownloadLinkInstall": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLAnoMech/releases/CLAnoMech-0.6.0.14.zip",
-    "DownloadLinkUpdate": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLAnoMech/releases/CLAnoMech-0.6.0.14.zip",
-    "DownloadLinkTesting": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLAnoMech/releases/CLAnoMech-0.6.0.14.zip",
-    "LastUpdate": 1798910074,
-    "Changelog": "四語對照表按副本分類，預設跟隨所選副本。隱藏設定及除錯用語，單擊詞語後在滑鼠旁顯示粉紅色複製提示。"
+    "DownloadLinkInstall": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLAnoMech/releases/CLAnoMech-0.6.0.15.zip",
+    "DownloadLinkUpdate": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLAnoMech/releases/CLAnoMech-0.6.0.15.zip",
+    "DownloadLinkTesting": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLAnoMech/releases/CLAnoMech-0.6.0.15.zip",
+    "LastUpdate": 1798910351,
+    "Changelog": "七個副本共收錄 499 條機制及招式名，支援四語搜尋與一鍵複製。可勾選只顯示機制及招式名。"
   }
 ]
