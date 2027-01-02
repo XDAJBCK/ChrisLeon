@@ -106,7 +106,7 @@
     "Author": "Anomek / ChrisLeon",
     "Name": "CL Anomech",
     "InternalName": "CLAnoMech",
-    "AssemblyVersion": "0.6.0.12",
+    "AssemblyVersion": "0.6.0.13",
     "MinimumDalamudVersion": "15.0.3.5",
     "Description": "Practice in an inn with /clano. Choose TEA → Limit Cut → 1256 or 1211. Based on AnoMech by Anomek.",
     "ApplicableVersion": "any",
@@ -131,10 +131,10 @@
     "IconUrl": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLAnoMech/icon.png",
     "Punchline": "TEA Limit Cut practice with 1256 and 1211 strategies.",
     "AcceptsFeedback": false,
-    "DownloadLinkInstall": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLAnoMech/releases/CLAnoMech-0.6.0.12.zip",
-    "DownloadLinkUpdate": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLAnoMech/releases/CLAnoMech-0.6.0.12.zip",
-    "DownloadLinkTesting": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLAnoMech/releases/CLAnoMech-0.6.0.12.zip",
-    "LastUpdate": 1798908712,
-    "Changelog": "絕歐米茄 P5 一運、二運、三運新增 JP - LILIDOLL 及 CN - 莫古力，包含 AI 跑位、標記及四語個人攻略。保留原有打法。多人練習請全員更新至同一版本。"
+    "DownloadLinkInstall": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLAnoMech/releases/CLAnoMech-0.6.0.13.zip",
+    "DownloadLinkUpdate": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLAnoMech/releases/CLAnoMech-0.6.0.13.zip",
+    "DownloadLinkTesting": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLAnoMech/releases/CLAnoMech-0.6.0.13.zip",
+    "LastUpdate": 1798909603,
+    "Changelog": "四語對照表支援單擊複製。左鍵點選繁中、簡中、英文或日文詞語，即可複製該格全文，並顯示「已複製」提示。"
   }
 ]

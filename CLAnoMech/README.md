@@ -1,10 +1,17 @@
 <img src="icon.png" width="96" alt="CL Anomech">
 
-# CL Anomech 0.6.0.12
+# CL Anomech 0.6.0.13
 
 A community fork of [AnoMech by Anomek](https://github.com/anomek/AnoMech/tree/982f04891f23c5cc6e463e28dcc5dce85c0486dd). This version refines the 1211 strategy to The Epic of Alexander's first intermission. Existing 1256 sessions keep their strategy index.
 
-## 0.6.0.12 · CN - 莫古力
+## 0.6.0.13 · Glossary
+
+在四語對照表左鍵點一下詞語即可複製該格全文。「已複製」提示會顯示 1.5 秒。
+在四语对照表单击词语即可复制该格全文。
+Click a term in any glossary column to copy its full text.
+用語集の各言語の単語をクリックすると、そのセルの全文をコピーできます。
+
+## CN - 莫古力
 
 在絕歐米茄 P5 的 Delta、Sigma、Omega 分別選擇 CN - 莫古力。一運同色拳由外側換位。二運面向男歐米茄，從左至右 ○ × △ □，散開後順時針轉 22.5°。三運每輪以檢知側或蟲為北，遠世界靠左，近世界靠南。
 在绝欧米茄 P5 分别选择 CN - 莫古力。一运同色拳外侧换位。二运面向男人按 ○ × △ □ 横排，散开后顺时针转 22.5°。三运按禁止、锁链和攻击标记分工。
@@ -39,7 +46,7 @@ Language selection covers advanced settings, scenario options, multiplayer and d
 
 ## 0.6.0.4 · 1211
 
-以第一個外圈爆炸位置為起點，每個地板扇區 45°。順時針逐組走 1、2、1、1 格，中央不計。選 N/S 可以對照北起步圖。選 1211，檢查設定頁顯示 CL 0.6.0.12。多人練習時所有人使用相同版本，由隊長選策略。
+以第一個外圈爆炸位置為起點，每個地板扇區 45°。順時針逐組走 1、2、1、1 格，中央不計。選 N/S 可以對照北起步圖。選 1211，檢查設定頁顯示 CL 0.6.0.13。多人練習時所有人使用相同版本，由隊長選策略。
 
 | 號碼 | 北起步 | 累計格數 | 相對角度 |
 | --- | --- | --- | --- |
@@ -81,12 +88,11 @@ The 1211 bots use a 19.35-unit outer radius in a 20-unit arena, with an inner ra
 
 ## Build and verification
 
-[Plugin package](releases/CLAnoMech-0.6.0.12.zip) · [Corresponding source including tests](src/CLAnoMech-0.6.0.12-source.zip) · [AGPL-3.0-or-later](LICENSE.md)
+[Plugin package](releases/CLAnoMech-0.6.0.13.zip) · [Corresponding source including tests](src/CLAnoMech-0.6.0.13-source.zip) · [AGPL-3.0-or-later](LICENSE.md)
 
 Extract the source archive. With the .NET 10 SDK and Dalamud development files available, run `dotnet build AnoMech/CLAnoMech.csproj -c Release`. The CL changes cover the plugin identity, commands, strategy registration, bot paths and tests. The original project documentation and credits are included.
 
 The headless simulation passed 64 cases across both strategies, all four starting axes and eight assigned numbers for the regen healer. The 1211 tests also measure the opening position, pair positions and facing, and the extra step for number 6. Another 32 partial runs check odd bait positions at radii 19 and 19.75 with small facing offsets through the sword hit. In-game controls, graphics and multiplayer have not been tested.
-
 
 
 ### 0.6.0.11 · JP - LILIDOLL
