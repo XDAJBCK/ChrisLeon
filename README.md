@@ -19,3 +19,4 @@ https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/repo.json
 | CL Mitigation | Private | [Packages](CLMitigation/releases/) |
 | CL Merchant | Private | [Packages](CLMerchant/releases/) |
 | [CL Anomech](CLAnoMech/) | [Source](CLAnoMech/src/) | [Packages](CLAnoMech/releases/) |
+| [CL Essentials](CLEssentials/) | [Source](CLEssentials/releases/CLEssentials-0.5.0.1-source.zip) | [Packages](CLEssentials/releases/) |
