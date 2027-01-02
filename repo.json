@@ -136,35 +136,5 @@
     "DownloadLinkTesting": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLAnoMech/releases/CLAnoMech-0.6.0.1.zip",
     "LastUpdate": 1798883045,
     "Changelog": "TEA 1211 — 東西開局取東，奇數靠牆向外，⑥等前方爆炸後跨線。1256 維持原路線。"
-  },
-  {
-    "Author": "ChrisLeon, Caraxi, mirage and contributors",
-    "Name": "CL Essentials",
-    "InternalName": "CLEssentials",
-    "AssemblyVersion": "0.5.0.1",
-    "Description": "Public beta. Use /cless to configure. Disable overlapping plugins first. 公開測試版，請先停用重複功能。部分操作會消耗遊戲物品。\nCorresponding source (AGPL) https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLEssentials/releases/CLEssentials-0.5.0.1-source.zip",
-    "ApplicableVersion": "any",
-    "RepoUrl": "https://github.com/XDAJBCK/ChrisLeon/tree/main/CLEssentials",
-    "DalamudApiLevel": 15,
-    "LoadRequiredState": 0,
-    "LoadSync": false,
-    "CanUnloadAsync": false,
-    "LoadPriority": 0,
-    "Punchline": "日常工具、介面調整、僱員探索與滑步提示。使用 /cless 設定。",
-    "AcceptsFeedback": true,
-    "IconUrl": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLEssentials/icon.png",
-    "LastUpdate": 1798899816,
-    "Tags": [
-      "CL",
-      "Essentials",
-      "UI",
-      "QoL",
-      "retainer",
-      "slidecast"
-    ],
-    "Changelog": "0.5.0.1 • 僱員開鈴收派會略過失效及未核實的僱員。",
-    "DownloadLinkInstall": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLEssentials/releases/CLEssentials-0.5.0.1.zip",
-    "DownloadLinkUpdate": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLEssentials/releases/CLEssentials-0.5.0.1.zip",
-    "DownloadLinkTesting": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLEssentials/releases/CLEssentials-0.5.0.1.zip"
   }
 ]
