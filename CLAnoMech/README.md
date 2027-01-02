@@ -1,3 +1,5 @@
+<img src="icon.png" width="96" alt="CL Anomech">
+
 # CL Anomech 0.6.0.0
 
 A community fork of [AnoMech by Anomek](https://github.com/anomek/AnoMech/tree/982f04891f23c5cc6e463e28dcc5dce85c0486dd). This version adds the 1211 strategy to The Epic of Alexander's first intermission. Existing 1256 sessions keep their strategy index.
