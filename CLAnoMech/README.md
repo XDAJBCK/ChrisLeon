@@ -1,8 +1,15 @@
 <img src="icon.png" width="96" alt="CL Anomech">
 
-# CL Anomech 0.6.0.13
+# CL Anomech 0.6.0.14
 
 A community fork of [AnoMech by Anomek](https://github.com/anomek/AnoMech/tree/982f04891f23c5cc6e463e28dcc5dce85c0486dd). This version refines the 1211 strategy to The Epic of Alexander's first intermission. Existing 1256 sessions keep their strategy index.
+
+## 0.6.0.14 · Glossary
+
+對照表預設跟隨所選副本，亦可切換至通用機制或全部副本。點擊詞語後，滑鼠旁會顯示粉紅色提示 1.5 秒。
+对照表默认跟随所选副本，也可切换至通用机制或全部副本。点击词语后，鼠标旁会显示粉色提示 1.5 秒。
+The glossary follows the selected raid. Choose common mechanics or all raids from the menu. Clicking a term shows a pink confirmation beside the cursor for 1.5 seconds.
+用語集は選択中のレイドに連動します。共通ギミックや全レイドにも切り替えられます。用語をクリックするとカーソルの横にピンク色の通知が1.5秒間表示されます。
 
 ## 0.6.0.13 · Glossary
 
@@ -46,7 +53,7 @@ Language selection covers advanced settings, scenario options, multiplayer and d
 
 ## 0.6.0.4 · 1211
 
-以第一個外圈爆炸位置為起點，每個地板扇區 45°。順時針逐組走 1、2、1、1 格，中央不計。選 N/S 可以對照北起步圖。選 1211，檢查設定頁顯示 CL 0.6.0.13。多人練習時所有人使用相同版本，由隊長選策略。
+以第一個外圈爆炸位置為起點，每個地板扇區 45°。順時針逐組走 1、2、1、1 格，中央不計。選 N/S 可以對照北起步圖。選 1211，檢查設定頁顯示 CL 0.6.0.14。多人練習時所有人使用相同版本，由隊長選策略。
 
 | 號碼 | 北起步 | 累計格數 | 相對角度 |
 | --- | --- | --- | --- |
@@ -88,7 +95,7 @@ The 1211 bots use a 19.35-unit outer radius in a 20-unit arena, with an inner ra
 
 ## Build and verification
 
-[Plugin package](releases/CLAnoMech-0.6.0.13.zip) · [Corresponding source including tests](src/CLAnoMech-0.6.0.13-source.zip) · [AGPL-3.0-or-later](LICENSE.md)
+[Plugin package](releases/CLAnoMech-0.6.0.14.zip) · [Corresponding source including tests](src/CLAnoMech-0.6.0.14-source.zip) · [AGPL-3.0-or-later](LICENSE.md)
 
 Extract the source archive. With the .NET 10 SDK and Dalamud development files available, run `dotnet build AnoMech/CLAnoMech.csproj -c Release`. The CL changes cover the plugin identity, commands, strategy registration, bot paths and tests. The original project documentation and credits are included.
 
