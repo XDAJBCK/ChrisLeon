@@ -18,3 +18,4 @@ https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/repo.json
 | Lila Bloom | Private | [Packages](LilaBloom/releases/) |
 | CL Mitigation | Private | [Packages](CLMitigation/releases/) |
 | CL Merchant | Private | [Packages](CLMerchant/releases/) |
+| [CL Anomech](CLAnoMech/) | [Source](CLAnoMech/src/) | [Packages](CLAnoMech/releases/) |
