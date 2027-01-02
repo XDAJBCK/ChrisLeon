@@ -142,7 +142,7 @@
     "Author": "CL / the Puni.sh Quest Squad",
     "Name": "CL Questionable",
     "InternalName": "CLQuestionable",
-    "AssemblyVersion": "16.1.0.12",
+    "AssemblyVersion": "16.1.0.13",
     "Description": "Questionable 非官方分支。請先停用原版 Questionable 及 Boss Mod。使用 MappingTheRealm 2.0+、TextAdvance、BossMod Reborn 和 Rotation Solver Reborn。輸入 /qst config 設定，/qst start 開始，/qst stop 停止。",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/XDAJBCK/ChrisLeon/tree/main/CLQuestionable",
@@ -158,10 +158,10 @@
     "Punchline": "自動執行任務，支援 BossMod Reborn、RSR 及職業任務優先。",
     "AcceptsFeedback": false,
     "IconUrl": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLQuestionable/icon.png",
-    "DownloadLinkInstall": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLQuestionable/releases/CLQuestionable-16.1.0.12-CL2.zip",
-    "DownloadLinkUpdate": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLQuestionable/releases/CLQuestionable-16.1.0.12-CL2.zip",
-    "DownloadLinkTesting": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLQuestionable/releases/CLQuestionable-16.1.0.12-CL2.zip",
-    "LastUpdate": 1798917990,
-    "Changelog": "CL2 首次公開版。新增只做當前職業任務選項、交任後重新檢查任務、Reborn 戰鬥接管及本地圖示。已通過離線測試，尚未在遊戲內驗證。"
+    "DownloadLinkInstall": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLQuestionable/releases/CLQuestionable-16.1.0.13-CL3.zip",
+    "DownloadLinkUpdate": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLQuestionable/releases/CLQuestionable-16.1.0.13-CL3.zip",
+    "DownloadLinkTesting": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLQuestionable/releases/CLQuestionable-16.1.0.13-CL3.zip",
+    "LastUpdate": 1798918619,
+    "Changelog": "CL3 修正任務戰鬥頁面誤報 Reborn 不相容。新增 Reborn、RSR 介面及 AI 預設檢查，逐項顯示區域模組註冊狀態。跳過轉場及過場動畫期間的循環檢查。保留原有開關及個別任務設定。"
   }
 ]
