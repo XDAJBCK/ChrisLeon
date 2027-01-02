@@ -1,10 +1,26 @@
 <img src="icon.png" width="96" alt="CL Anomech">
 
-# CL Anomech 0.6.0.10
+# CL Anomech 0.6.0.12
 
 A community fork of [AnoMech by Anomek](https://github.com/anomek/AnoMech/tree/982f04891f23c5cc6e463e28dcc5dce85c0486dd). This version refines the 1211 strategy to The Epic of Alexander's first intermission. Existing 1256 sessions keep their strategy index.
 
-## 0.6.0.10 · 個人攻略 / Quick guide / ミニ攻略
+## 0.6.0.12 · CN - 莫古力
+
+在絕歐米茄 P5 的 Delta、Sigma、Omega 分別選擇 CN - 莫古力。一運同色拳由外側換位。二運面向男歐米茄，從左至右 ○ × △ □，散開後順時針轉 22.5°。三運每輪以檢知側或蟲為北，遠世界靠左，近世界靠南。
+在绝欧米茄 P5 分别选择 CN - 莫古力。一运同色拳外侧换位。二运面向男人按 ○ × △ □ 横排，散开后顺时针转 22.5°。三运按禁止、锁链和攻击标记分工。
+Select CN - 莫古力 in each TOP P5 scenario. Outer players swap for matching fists. Face Omega M and line up in columns from left to right ○ × △ □. Turn clockwise 22.5° after the spread. In Omega, Far goes left and Near south relative to monitors, then Beetle.
+絶オメガP5の各ギミックで CN - 莫古力 を選択。同色の拳は外側が交代。シグマはMを見て左から○×△□、散開後は時計回り22.5°。オメガは検知側、次に虫を北にしてファー左、ニア南。
+
+Based on [莫古力攻略组 P5, parts 1–3](https://www.bilibili.com/video/BV1vz4y1B7xP/). Positions and timings are adapted to the simulator. Party markers are assigned automatically, using H1, MT, OT, M1, M2, R1, R2, H2 to break ties. When Bind 1 and 2 are taken, remaining jumpers use Attack numbers. The simulator uses the existing ring waymarks.
+
+## JP - LILIDOLL
+
+絕歐米茄 P5 的 Delta、Sigma、Omega 可分別選擇 JP - LILIDOLL。Delta 用ハムカツ式，Sigma 由 M 起按 ○ × △ □ 排列，散開後順時針轉 22.5°，排除正前方的塔，再取最近的塔，平手優先雙人塔。Omega 採用攻擊 1–4 主方案。
+绝欧米茄 P5 新增 JP - LILIDOLL。Sigma 散开后顺时针转 22.5°，跳过正前方的塔，选最近的塔，距离相同时优先双人塔。
+Select JP - LILIDOLL in each TOP P5 scenario. Delta uses Hamukatsu. Sigma uses the clockwise 22.5° tower method. Omega uses the main Attack 1–4 scheme. Simulated markers handle player macro duties. Existing strategy indices are unchanged.
+絶オメガP5各ギミックの打法で JP - LILIDOLL を選択。デルタはハムカツ式、シグマは散開位置から時計回りに22.5°、オメガは攻撃1〜4方式です。
+
+Practice interpretation based on [Lily Doll’s macro and update notice](https://jp.finalfantasyxiv.com/lodestone/character/34120564/blog/5178791/) and [Itsumi Whiz’s tower guide](https://jp.finalfantasyxiv.com/lodestone/character/50244190/blog/5745542/). Positions and timing are fitted to the simulator. The new tower method replaces wingwan in this option.
 
 拖動主視窗右下角調整大小。展開「機制設定」，按「簡短攻略」左側三角形收合。提示按打法、職責和部分指定條件更新。隨機項目以本輪實際點名為準。多人請使用相同版本。
 拖动主窗口右下角调整大小。在「机制设置」中点击「简短攻略」左侧三角形收起或展开。提示随打法、职责及部分指定条件更新。随机项目请看本轮点名。
@@ -23,7 +39,7 @@ Language selection covers advanced settings, scenario options, multiplayer and d
 
 ## 0.6.0.4 · 1211
 
-以第一個外圈爆炸位置為起點，每個地板扇區 45°。順時針逐組走 1、2、1、1 格，中央不計。選 N/S 可以對照北起步圖。選 1211，檢查設定頁顯示 CL 0.6.0.10。多人練習時所有人使用相同版本，由隊長選策略。
+以第一個外圈爆炸位置為起點，每個地板扇區 45°。順時針逐組走 1、2、1、1 格，中央不計。選 N/S 可以對照北起步圖。選 1211，檢查設定頁顯示 CL 0.6.0.12。多人練習時所有人使用相同版本，由隊長選策略。
 
 | 號碼 | 北起步 | 累計格數 | 相對角度 |
 | --- | --- | --- | --- |
@@ -65,9 +81,14 @@ The 1211 bots use a 19.35-unit outer radius in a 20-unit arena, with an inner ra
 
 ## Build and verification
 
-[Plugin package](releases/CLAnoMech-0.6.0.10.zip) · [Corresponding source including tests](src/CLAnoMech-0.6.0.10-source.zip) · [AGPL-3.0-or-later](LICENSE.md)
+[Plugin package](releases/CLAnoMech-0.6.0.12.zip) · [Corresponding source including tests](src/CLAnoMech-0.6.0.12-source.zip) · [AGPL-3.0-or-later](LICENSE.md)
 
 Extract the source archive. With the .NET 10 SDK and Dalamud development files available, run `dotnet build AnoMech/CLAnoMech.csproj -c Release`. The CL changes cover the plugin identity, commands, strategy registration, bot paths and tests. The original project documentation and credits are included.
 
 The headless simulation passed 64 cases across both strategies, all four starting axes and eight assigned numbers for the regen healer. The 1211 tests also measure the opening position, pair positions and facing, and the extra step for number 6. Another 32 partial runs check odd bait positions at radii 19 and 19.75 with small facing offsets through the sword hit. In-game controls, graphics and multiplayer have not been tested.
 
+
+
+### 0.6.0.11 · JP - LILIDOLL
+
+[Plugin package](releases/CLAnoMech-0.6.0.11.zip) · [Source](src/CLAnoMech-0.6.0.11-source.zip)
