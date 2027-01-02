@@ -3,7 +3,7 @@
     "Author": "CL / the Puni.sh Quest Squad",
     "Name": "CL Questionable",
     "InternalName": "CLQuestionable",
-    "AssemblyVersion": "16.1.0.14",
+    "AssemblyVersion": "16.1.0.15",
     "Description": "Questionable 非官方分支。請先停用原版 Questionable 及 Boss Mod。使用 MappingTheRealm 2.0+、TextAdvance、BossMod Reborn 和 Rotation Solver Reborn。輸入 /qst config 設定，/qst start 開始，/qst stop 停止。",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/XDAJBCK/ChrisLeon/tree/main/CLQuestionable",
@@ -19,10 +19,10 @@
     "Punchline": "自動執行任務，支援 BossMod Reborn、RSR 及職業任務優先。",
     "AcceptsFeedback": false,
     "IconUrl": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/f139b4d5da48da4c88ce5b27d588d09209c23211/CLQuestionable/icon.png",
-    "DownloadLinkInstall": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLQuestionable/releases/CLQuestionable-16.1.0.14-CL4.zip",
-    "DownloadLinkUpdate": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLQuestionable/releases/CLQuestionable-16.1.0.14-CL4.zip",
-    "DownloadLinkTesting": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLQuestionable/releases/CLQuestionable-16.1.0.14-CL4.zip",
-    "LastUpdate": 1798918769,
-    "Changelog": "CL4 修正衛月已安裝列表顯示預設問號的問題。安裝包與插件庫使用相同的圖示網址、簡介及專案連結。保留 CL3 任務戰鬥設定。"
+    "DownloadLinkInstall": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLQuestionable/releases/CLQuestionable-16.1.0.15-CL5.zip",
+    "DownloadLinkUpdate": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLQuestionable/releases/CLQuestionable-16.1.0.15-CL5.zip",
+    "DownloadLinkTesting": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLQuestionable/releases/CLQuestionable-16.1.0.15-CL5.zip",
+    "LastUpdate": 1798919412,
+    "Changelog": "CL5 新增「職任一條龍」。切換到目標職業後，在 /qst 主視窗按「職任一條龍」或輸入 /qst jobs。優先續做已接的職任，否則自動接取可做的職任。交任後繼續同一職業，沒有可做的職任就停止。這次執行不跟隨優先清單，也不會改動原有設定。輸入 /qst stop 可停止。"
   }
 ]
