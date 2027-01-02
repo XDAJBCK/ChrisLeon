@@ -3,7 +3,7 @@
     "Author": "Anomek / ChrisLeon",
     "Name": "CL Anomech",
     "InternalName": "CLAnoMech",
-    "AssemblyVersion": "0.6.0.9",
+    "AssemblyVersion": "0.6.0.10",
     "MinimumDalamudVersion": "15.0.3.5",
     "Description": "Practice in an inn with /clano. Choose TEA → Limit Cut → 1256 or 1211. Based on AnoMech by Anomek.",
     "ApplicableVersion": "any",
@@ -28,10 +28,10 @@
     "IconUrl": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLAnoMech/icon.png",
     "Punchline": "TEA Limit Cut practice with 1256 and 1211 strategies.",
     "AcceptsFeedback": false,
-    "DownloadLinkInstall": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLAnoMech/releases/CLAnoMech-0.6.0.9.zip",
-    "DownloadLinkUpdate": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLAnoMech/releases/CLAnoMech-0.6.0.9.zip",
-    "DownloadLinkTesting": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLAnoMech/releases/CLAnoMech-0.6.0.9.zip",
-    "LastUpdate": 1798905833,
-    "Changelog": "新增简体中文及四語搜尋。展開「機制設定」即可查看 34 個機制的簡短攻略。絕亞骰子會按 1256 或 1211 顯示對應攻略，修正選擇 1256 時仍顯示 1211 的問題。多人練習請全員更新至同一版本。"
+    "DownloadLinkInstall": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLAnoMech/releases/CLAnoMech-0.6.0.10.zip",
+    "DownloadLinkUpdate": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLAnoMech/releases/CLAnoMech-0.6.0.10.zip",
+    "DownloadLinkTesting": "https://raw.githubusercontent.com/XDAJBCK/ChrisLeon/main/CLAnoMech/releases/CLAnoMech-0.6.0.10.zip",
+    "LastUpdate": 1798907146,
+    "Changelog": "簡短攻略會按打法、職責及部分指定設定更新。點擊三角形可收合攻略，拖動主視窗右下角可調整大小。支援繁中、簡中、英文及日文。多人練習請全員更新至同一版本。"
   }
 ]
